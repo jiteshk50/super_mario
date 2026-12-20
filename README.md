@@ -50,3 +50,7 @@ npm start
 ```bash
 npm run dist
 ```
+
+---
+
+**[Download Installers (Windows 11, macOS, Ubuntu)](https://github.com/jiteshk50/super_mario/releases)**
