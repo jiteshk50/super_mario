@@ -10,7 +10,7 @@ function createWindow() {
     fullscreen: true,
     autoHideMenuBar: true,
     backgroundColor: "#000000",
-    icon: path.join(__dirname, "html_pages", "favicon.ico"),
+    icon: path.join(__dirname, "build", "icon.png"),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

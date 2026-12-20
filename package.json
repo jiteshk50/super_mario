@@ -22,9 +22,11 @@
     "files": [
       "main.js",
       "package.json",
+      "build/icon.png",
       "html_pages/**/*"
     ],
     "win": {
+      "icon": "build/icon.png",
       "target": [
         {
           "target": "nsis",
@@ -39,6 +41,7 @@
       "allowToChangeInstallationDirectory": true
     },
     "mac": {
+      "icon": "build/icon.png",
       "category": "public.app-category.games",
       "target": [
         {
@@ -50,6 +53,7 @@
       ]
     },
     "linux": {
+      "icon": "build/icon.png",
       "category": "Game",
       "maintainer": "jiteshk50 <jiteshk50@users.noreply.github.com>",
       "target": [
