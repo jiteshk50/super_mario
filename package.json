@@ -1,0 +1,13 @@
+{
+  "name": "supermario-desktop",
+  "version": "1.0.0",
+  "description": "PlayMario Super Mario Bros Electron Desktop App",
+  "main": "main.js",
+  "scripts": {
+    "start": "node -e \"const { spawn } = require('child_process'); const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE; spawn(require('electron'), ['.'], { stdio: 'inherit', env });\"",
+    "electron": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}
