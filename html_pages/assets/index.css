@@ -73,6 +73,23 @@ a {
 }
 
 
+/* Top dedication overlay inside game screen */
+#top-dedication {
+    position: fixed;
+    top: 42px;
+    right: 16px;
+    z-index: 50;
+    pointer-events: none;
+    background: transparent;
+    text-align: right;
+    font-family: 'Press Start', monospace;
+    font-size: clamp(9px, 1.05vw, 12px);
+    letter-spacing: 1px;
+    text-shadow: 2px 2px 0 #000000, -1px -1px 0 #000000, 1px -1px 0 #000000, -1px 1px 0 #000000;
+    white-space: nowrap;
+    user-select: none;
+}
+
 /* Game section */
 
 section#game {
@@ -386,4 +403,102 @@ section.section-text {
     background: #222222;
     color: #ffffff;
     border-color: #666666;
+}
+
+/* Intro Splash Screen */
+#intro-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: radial-gradient(circle at center, #1b3a6b 0%, #000000 85%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    transition: opacity 0.6s ease;
+    pointer-events: auto;
+}
+
+#intro-splash.fade-out {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#intro-splash .intro-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    max-width: 90vw;
+    padding: 20px;
+    text-align: center;
+}
+
+#intro-splash .intro-image {
+    max-width: min(860px, 88vw);
+    max-height: 62vh;
+    width: auto;
+    height: auto;
+    border-radius: 18px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75), 0 0 32px rgba(255, 204, 51, 0.35);
+    animation: introImagePop 0.9s cubic-bezier(0.22, 1.28, 0.36, 1) forwards,
+               introImageFloat 3s ease-in-out 0.9s infinite;
+}
+
+#intro-splash .intro-text {
+    margin-top: 24px;
+    font-family: 'Press Start', monospace;
+    font-size: clamp(13px, 2.2vw, 24px);
+    letter-spacing: 2px;
+    line-height: 1.6;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+}
+
+#intro-splash .intro-char {
+    display: inline-block;
+    opacity: 0;
+    text-shadow: 3px 3px 0 #000000;
+    animation: introCharBounce 0.45s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+}
+
+#intro-splash .intro-space {
+    width: 0.65em;
+}
+
+@keyframes introImagePop {
+    0% {
+        opacity: 0;
+        transform: scale(0.65) translateY(24px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes introImageFloat {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+@keyframes introCharBounce {
+    0% {
+        opacity: 0;
+        transform: translateY(22px) scale(0.5);
+    }
+    65% {
+        opacity: 1;
+        transform: translateY(-6px) scale(1.12);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }

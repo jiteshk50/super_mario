@@ -81,6 +81,87 @@ document.onreadystatechange = function (event) {
 
     enableSmoothLoop(UserWrapper.GameStarter);
 
+    // 5-second animated intro splash screen
+    (function runIntroSplash() {
+        var splash = document.getElementById("intro-splash");
+        var textEl = document.getElementById("intro-animated-text");
+        var gs = UserWrapper.GameStarter;
+        if (!splash) {
+            return;
+        }
+
+        // Freeze game loop silently during the 5-second intro without triggering pause SFX
+        if (gs && gs.GamesRunner) {
+            gs.GamesRunner.paused = true;
+            if (gs.GamesRunner.upkeepNext) {
+                gs.GamesRunner.upkeepCanceller(gs.GamesRunner.upkeepNext);
+                gs.GamesRunner.upkeepNext = null;
+            }
+        }
+
+        if (textEl) {
+            var message = "MADE WITH LOVE FOR ATHARV & MORUTPLAB";
+            var colors = ["#e52521", "#049cd8", "#fbd000", "#43b047"];
+            var colorIndex = 0;
+            for (var i = 0; i < message.length; i += 1) {
+                var ch = message[i];
+                var span = document.createElement("span");
+                if (ch === " ") {
+                    span.className = "intro-space";
+                } else {
+                    span.className = "intro-char";
+                    span.textContent = ch;
+                    span.style.color = colors[colorIndex % colors.length];
+                    span.style.animationDelay = (0.45 + i * 0.045) + "s";
+                    colorIndex += 1;
+                }
+                textEl.appendChild(span);
+            }
+        }
+
+        // Populate colorful in-game top-right dedication text
+        var topDedication = document.getElementById("top-dedication");
+        if (topDedication && !topDedication.hasChildNodes()) {
+            var topMsg = "MADE WITH LOVE FOR ATHARV & MORUTPLAB";
+            var topColors = ["#e52521", "#049cd8", "#fbd000", "#43b047"];
+            var topColorIdx = 0;
+            for (var j = 0; j < topMsg.length; j += 1) {
+                var ch2 = topMsg[j];
+                var s2 = document.createElement("span");
+                if (ch2 === " ") {
+                    s2.innerHTML = "&nbsp;";
+                } else {
+                    s2.textContent = ch2;
+                    s2.style.color = topColors[topColorIdx % topColors.length];
+                    topColorIdx += 1;
+                }
+                topDedication.appendChild(s2);
+            }
+        }
+
+        var finished = false;
+        function finishSplash() {
+            if (finished) {
+                return;
+            }
+            finished = true;
+            splash.classList.add("fade-out");
+            setTimeout(function () {
+                if (splash.parentNode) {
+                    splash.parentNode.removeChild(splash);
+                }
+                if (gs && gs.GamesRunner && gs.GamesRunner.getPaused()) {
+                    gs.GamesRunner.play();
+                }
+                if (gs && gs.AudioPlayer && (!gs.AudioPlayer.getTheme() || gs.AudioPlayer.getTheme().paused)) {
+                    gs.AudioPlayer.playTheme();
+                }
+            }, 600);
+        }
+
+        setTimeout(finishSplash, 5000);
+    })();
+
     function fitGameToViewport() {
         var gs = UserWrapper.GameStarter;
         if (!gs || !gs.ItemsHolder) {
@@ -95,8 +176,8 @@ document.onreadystatechange = function (event) {
     fitGameToViewport();
     window.addEventListener("resize", fitGameToViewport);
 
-    // Auto-enable on-screen touch controls on mobile/tablet touchscreens
-    if (("ontouchstart" in window || navigator.maxTouchPoints > 0) && UserWrapper.GameStarter.TouchPasser) {
+    // Auto-enable on-screen touch controls on mobile/tablet devices (not desktop touchscreens)
+    if (/android|iphone|ipad|ipod/i.test(navigator.userAgent) && UserWrapper.GameStarter.TouchPasser) {
         setTimeout(function () {
             UserWrapper.GameStarter.TouchPasser.enable();
         }, 0);
@@ -126,7 +207,7 @@ document.onreadystatechange = function (event) {
     };
 
     // Release tracker & in-app updater (Electron + Android)
-    var APP_VERSION = "1.0.1";
+    var APP_VERSION = "1.0.2";
     var REPO_API_URL = "https://api.github.com/repos/jiteshk50/super_mario/releases/latest";
 
     function compareSemver(a, b) {
