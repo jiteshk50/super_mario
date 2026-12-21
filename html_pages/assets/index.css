@@ -348,3 +348,42 @@ section.section-text {
         padding: 14px 7px;
     }
 }
+
+#update-banner {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.92);
+    border: 2px solid #ffcc33;
+    border-radius: 6px;
+    padding: 10px 14px;
+    color: #ffffff;
+    font-family: 'Press Start', monospace;
+    font-size: 11px;
+    line-height: 1.6;
+    max-width: 340px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+}
+
+#update-banner .update-actions {
+    margin-top: 8px;
+    display: flex;
+    gap: 8px;
+}
+
+#update-banner button {
+    font-family: 'Press Start', monospace;
+    font-size: 10px;
+    padding: 6px 10px;
+    cursor: pointer;
+    border: 2px outset #ffcc33;
+    background: #ffcc33;
+    color: #000000;
+}
+
+#update-banner button.secondary {
+    background: #222222;
+    color: #ffffff;
+    border-color: #666666;
+}

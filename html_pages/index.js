@@ -124,4 +124,139 @@ document.onreadystatechange = function (event) {
             pausedRafId = window.requestAnimationFrame(pollGamepadWhilePaused);
         }
     };
+
+    // Release tracker & in-app updater (Electron + Android)
+    var APP_VERSION = "1.0.1";
+    var REPO_API_URL = "https://api.github.com/repos/jiteshk50/super_mario/releases/latest";
+
+    function compareSemver(a, b) {
+        var pa = String(a).replace(/^v/i, "").split(".").map(function (n) { return parseInt(n, 10) || 0; });
+        var pb = String(b).replace(/^v/i, "").split(".").map(function (n) { return parseInt(n, 10) || 0; });
+        for (var i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+            var na = pa[i] || 0;
+            var nb = pb[i] || 0;
+            if (na > nb) return 1;
+            if (na < nb) return -1;
+        }
+        return 0;
+    }
+
+    function showUpdateBanner(message, buttons) {
+        var existing = document.getElementById("update-banner");
+        if (existing) {
+            existing.remove();
+        }
+        var banner = document.createElement("div");
+        banner.id = "update-banner";
+        var msgEl = document.createElement("div");
+        msgEl.textContent = message;
+        banner.appendChild(msgEl);
+
+        if (buttons && buttons.length) {
+            var actions = document.createElement("div");
+            actions.className = "update-actions";
+            buttons.forEach(function (btnInfo) {
+                var btn = document.createElement("button");
+                btn.textContent = btnInfo.label;
+                if (btnInfo.secondary) {
+                    btn.className = "secondary";
+                }
+                btn.onclick = function () {
+                    btnInfo.onClick(banner, msgEl, btn);
+                };
+                actions.appendChild(btn);
+            });
+            banner.appendChild(actions);
+        }
+        document.body.appendChild(banner);
+        return banner;
+    }
+
+    async function fetchReleaseInfo() {
+        if (window.desktopUpdater) {
+            return window.desktopUpdater.checkForUpdates();
+        }
+        var res = await fetch(REPO_API_URL, { headers: { Accept: "application/vnd.github+json" } });
+        if (!res.ok) {
+            throw new Error("HTTP " + res.status);
+        }
+        var release = await res.json();
+        var latestVersion = String(release.tag_name || "").replace(/^v/i, "");
+        var isAndroid = /android/i.test(navigator.userAgent);
+        var assets = Array.isArray(release.assets) ? release.assets : [];
+        var asset = isAndroid
+            ? assets.find(function (a) { return a.name.toLowerCase().endsWith(".apk"); })
+            : null;
+        return {
+            updateAvailable: compareSemver(latestVersion, APP_VERSION) > 0,
+            currentVersion: APP_VERSION,
+            latestVersion: latestVersion,
+            releaseUrl: release.html_url || "https://github.com/jiteshk50/super_mario/releases",
+            assetUrl: asset ? asset.browser_download_url : null,
+            assetName: asset ? asset.name : null
+        };
+    }
+
+    window.checkMarioUpdates = async function (manual) {
+        if (manual) {
+            showUpdateBanner("Checking for updates...", []);
+        }
+        try {
+            var info = await fetchReleaseInfo();
+            if (!info.updateAvailable) {
+                if (manual) {
+                    var b = showUpdateBanner("Up to date (v" + info.currentVersion + ")", [
+                        { label: "OK", secondary: true, onClick: function (el) { el.remove(); } }
+                    ]);
+                    setTimeout(function () { if (b.parentNode) b.remove(); }, 3500);
+                }
+                return;
+            }
+
+            showUpdateBanner(
+                "Update v" + info.latestVersion + " available (current v" + info.currentVersion + ")",
+                [
+                    {
+                        label: "Install",
+                        onClick: async function (banner, msgEl, btn) {
+                            if (window.desktopUpdater && info.assetUrl) {
+                                btn.disabled = true;
+                                btn.textContent = "Downloading...";
+                                var off = window.desktopUpdater.onProgress(function (p) {
+                                    msgEl.textContent = "Downloading v" + info.latestVersion + ": " + p.percent + "%";
+                                });
+                                try {
+                                    await window.desktopUpdater.downloadAndInstall(info.assetUrl, info.assetName);
+                                    msgEl.textContent = "Installer launched!";
+                                } catch (err) {
+                                    msgEl.textContent = "Update failed: " + err.message;
+                                    btn.disabled = false;
+                                    btn.textContent = "Retry";
+                                } finally {
+                                    off();
+                                }
+                            } else {
+                                window.open(info.assetUrl || info.releaseUrl, "_blank");
+                                banner.remove();
+                            }
+                        }
+                    },
+                    {
+                        label: "Later",
+                        secondary: true,
+                        onClick: function (banner) { banner.remove(); }
+                    }
+                ]
+            );
+        } catch (err) {
+            if (manual) {
+                showUpdateBanner("Could not check updates (offline?)", [
+                    { label: "OK", secondary: true, onClick: function (el) { el.remove(); } }
+                ]);
+            }
+        }
+    };
+
+    // Silent background check 2s after launch (never blocks offline play)
+    setTimeout(function () { window.checkMarioUpdates(false); }, 2000);
 };

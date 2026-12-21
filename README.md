@@ -14,7 +14,7 @@ Public installers for **Windows 11**, **macOS**, **Ubuntu**, and **Android (phon
   - **Ubuntu**: `supermario-desktop_1.0.1_amd64.deb` or `Super Mario Bros-1.0.1.AppImage`
   - **Android (Phones & Tablets)**: `Super-Mario-Bros-1.0.1.apk`
 
-Once installed, the game runs **100% offline**.
+Once installed, the game runs **100% offline**. When online, the app automatically checks GitHub Releases for newer versions (or you can click **Options → Check for Updates**) and lets you download and install updates right from the app.
 
 ---
 

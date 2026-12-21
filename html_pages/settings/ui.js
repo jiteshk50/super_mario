@@ -137,6 +137,14 @@ var PlayMarioJas;
                         "action": function (FSM) {
                             FSM.takeScreenshot("PlayMario_org_" + new Date().getTime());
                         }
+                    },
+                    {
+                        "title": "Check for Updates",
+                        "action": function () {
+                            if (window.checkMarioUpdates) {
+                                window.checkMarioUpdates(true);
+                            }
+                        }
                     }
                 ]
             }, {
