@@ -448,13 +448,20 @@ section.section-text {
 #intro-splash .intro-text {
     margin-top: 24px;
     font-family: 'Press Start', monospace;
-    font-size: clamp(13px, 2.2vw, 24px);
-    letter-spacing: 2px;
+    font-size: clamp(9px, 1.85vw, 22px);
+    letter-spacing: 1px;
     line-height: 1.6;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 2px;
+    column-gap: 0.55em;
+    row-gap: 8px;
+}
+
+#intro-splash .intro-word {
+    display: inline-flex;
+    white-space: nowrap;
+    gap: 1px;
 }
 
 #intro-splash .intro-char {

@@ -103,19 +103,24 @@ document.onreadystatechange = function (event) {
             var message = "MADE WITH LOVE FOR ATHARV & MORUTPLAB";
             var colors = ["#e52521", "#049cd8", "#fbd000", "#43b047"];
             var colorIndex = 0;
-            for (var i = 0; i < message.length; i += 1) {
-                var ch = message[i];
-                var span = document.createElement("span");
-                if (ch === " ") {
-                    span.className = "intro-space";
-                } else {
+            var charDelayIndex = 0;
+            var words = message.split(" ");
+            for (var w = 0; w < words.length; w += 1) {
+                var wordSpan = document.createElement("span");
+                wordSpan.className = "intro-word";
+                var word = words[w];
+                for (var i = 0; i < word.length; i += 1) {
+                    var span = document.createElement("span");
                     span.className = "intro-char";
-                    span.textContent = ch;
+                    span.textContent = word[i];
                     span.style.color = colors[colorIndex % colors.length];
-                    span.style.animationDelay = (0.45 + i * 0.045) + "s";
+                    span.style.animationDelay = (0.45 + charDelayIndex * 0.045) + "s";
                     colorIndex += 1;
+                    charDelayIndex += 1;
+                    wordSpan.appendChild(span);
                 }
-                textEl.appendChild(span);
+                charDelayIndex += 1;
+                textEl.appendChild(wordSpan);
             }
         }
 
@@ -207,7 +212,7 @@ document.onreadystatechange = function (event) {
     };
 
     // Release tracker & in-app updater (Electron + Android)
-    var APP_VERSION = "1.0.2";
+    var APP_VERSION = "1.0.3";
     var REPO_API_URL = "https://api.github.com/repos/jiteshk50/super_mario/releases/latest";
 
     function compareSemver(a, b) {
