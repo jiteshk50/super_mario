@@ -1,0 +1,8 @@
+{
+  "appId": "com.supermario.desktop",
+  "appName": "Super Mario Bros",
+  "webDir": "html_pages",
+  "android": {
+    "backgroundColor": "#000000"
+  }
+}

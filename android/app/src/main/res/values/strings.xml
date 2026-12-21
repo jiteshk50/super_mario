@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Super Mario Bros</string>
+    <string name="title_activity_main">Super Mario Bros</string>
+    <string name="package_name">com.supermario.desktop</string>
+    <string name="custom_url_scheme">com.supermario.desktop</string>
+</resources>

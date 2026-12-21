@@ -95,6 +95,13 @@ document.onreadystatechange = function (event) {
     fitGameToViewport();
     window.addEventListener("resize", fitGameToViewport);
 
+    // Auto-enable on-screen touch controls on mobile/tablet touchscreens
+    if (("ontouchstart" in window || navigator.maxTouchPoints > 0) && UserWrapper.GameStarter.TouchPasser) {
+        setTimeout(function () {
+            UserWrapper.GameStarter.TouchPasser.enable();
+        }, 0);
+    }
+
     // Only poll the Xbox/gamepad controller while paused so Start can unpause
     var pausedRafId = null;
     function pollGamepadWhilePaused() {
