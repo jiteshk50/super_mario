@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
@@ -61,17 +62,39 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Read version from package.json
+        id: pkg
+        run: echo "tag=v$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
       - name: Download all installer artifacts
         uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
 
+      - name: Delete previous releases and old artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_TAG: ${{ steps.pkg.outputs.tag }}
+        run: |
+          for tag in $(gh release list --json tagName --jq '.[].tagName'); do
+            if [ "$tag" != "$CURRENT_TAG" ]; then
+              gh release delete "$tag" --yes --cleanup-tag || true
+            fi
+          done
+
+          for id in $(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" --jq ".artifacts[] | select(.workflow_run.id != ${{ github.run_id }}) | .id"); do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/${id}" || true
+          done
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
-          name: Super Mario Bros Desktop (${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }})
+          tag_name: ${{ steps.pkg.outputs.tag }}
+          name: Super Mario Bros Desktop (${{ steps.pkg.outputs.tag }})
           make_latest: true
           files: |
             artifacts/*.exe

@@ -9,9 +9,9 @@ An offline, full-screen **Electron** desktop wrapper for the HTML5 Super Mario B
 Public installers for **Windows 11**, **macOS**, and **Ubuntu** are automatically built via GitHub Actions and published on the Releases page (no GitHub sign-in required):
 
 - **[Download Latest Release](https://github.com/jiteshk50/super_mario/releases)**
-  - **Windows 11**: `Super Mario Bros Setup 1.0.0.exe`
-  - **macOS (Universal)**: `Super Mario Bros-1.0.0-universal.dmg`
-  - **Ubuntu**: `supermario-desktop_1.0.0_amd64.deb` or `Super Mario Bros-1.0.0.AppImage`
+  - **Windows 11**: `Super Mario Bros Setup 1.0.1.exe`
+  - **macOS (Universal)**: `Super Mario Bros-1.0.1-universal.dmg`
+  - **Ubuntu**: `supermario-desktop_1.0.1_amd64.deb` or `Super Mario Bros-1.0.1.AppImage`
 
 Once installed, the game runs **100% offline**.
 
