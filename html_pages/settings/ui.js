@@ -119,6 +119,22 @@ var PlayMarioJas;
                         }
                     },
                     {
+                        "title": "Touch Size",
+                        "type": "Select",
+                        "storeLocally": true,
+                        "options": function () {
+                            return ["75%", "100%", "125%", "150%", "175%"];
+                        },
+                        "source": function () {
+                            return window.getTouchControlsSize ? window.getTouchControlsSize() : "100%";
+                        },
+                        "update": function (FSM, value) {
+                            if (window.setTouchControlsSize) {
+                                window.setTouchControlsSize(value);
+                            }
+                        }
+                    },
+                    {
                         "title": "Tilt Controls",
                         "type": "Boolean",
                         "storeLocally": true,

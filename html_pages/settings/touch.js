@@ -4,9 +4,9 @@ PlayMarioJas.PlayMarioJas.settings.touch = {
         "Button": {
             "elementInner": {
                 "style": {
-                    "padding": ".385cm",
-                    "width": "1.4cm",
-                    "height": "1.4cm",
+                    "padding": ".48cm",
+                    "width": "1.75cm",
+                    "height": "1.75cm",
                     "border": "4px solid rgb(238, 238, 238)",
                     "borderRadius": "100%",
                     "background": "rgb(175, 175, 175)",
@@ -18,8 +18,8 @@ PlayMarioJas.PlayMarioJas.settings.touch = {
         "Joystick": {
             "elementInner": {
                 "style": {
-                    "width": "3.5cm",
-                    "height": "3.5cm"
+                    "width": "4.3cm",
+                    "height": "4.3cm"
                 }
             },
             "circle": {
@@ -36,14 +36,16 @@ PlayMarioJas.PlayMarioJas.settings.touch = {
             },
             "tick": {
                 "style": {
-                    "width": ".28cm",
+                    "width": ".34cm",
                     "height": "4px",
                     "background": "rgb(238, 238, 238)"
                 }
             },
             "dragLine": {
                 "style": {
-                    "width": ".49cm",
+                    "top": ".946cm",
+                    "left": ".946cm",
+                    "width": ".602cm",
                     "height": "4px",
                     "background": "rgb(210, 210, 210)",
                     "transition": "117ms opacity"
@@ -66,8 +68,8 @@ PlayMarioJas.PlayMarioJas.settings.touch = {
                 "vertical": "bottom",
                 "horizontal": "left",
                 "offset": {
-                    "left": "0",
-                    "top": "-3.5cm"
+                    "left": "1.2cm",
+                    "top": "-4.6cm"
                 }
             },
             "directions": [
@@ -131,7 +133,7 @@ PlayMarioJas.PlayMarioJas.settings.touch = {
                 {
                     "name": "DownLeft",
                     "degrees": 225,
-                    "neighbors": ["Down", "left"],
+                    "neighbors": ["Down", "Left"],
                     "pipes": {
                         "activated": {
                             "onkeydown": ["down", "left"]
@@ -177,8 +179,8 @@ PlayMarioJas.PlayMarioJas.settings.touch = {
                 "vertical": "bottom",
                 "horizontal": "right",
                 "offset": {
-                    "left": "-1.56cm",
-                    "top": "-2.8cm"
+                    "left": "-2.3cm",
+                    "top": "-3.68cm"
                 }
             },
             "pipes": {
@@ -198,8 +200,8 @@ PlayMarioJas.PlayMarioJas.settings.touch = {
                 "vertical": "bottom",
                 "horizontal": "right",
                 "offset": {
-                    "left": "-2.8cm",
-                    "top": "-1.56cm"
+                    "left": "-3.96cm",
+                    "top": "-2.1cm"
                 }
             },
             "pipes": {
@@ -218,11 +220,11 @@ PlayMarioJas.PlayMarioJas.settings.touch = {
             "styles": {
                 "elementInner": {
                     "style": {
-                        "width": "7em",
+                        "width": "8.5em",
                         "height": "auto",
-                        "padding": ".21cm",
+                        "padding": ".28cm",
                         "borderRadius": "7px",
-                        "fontSize": "77%"
+                        "fontSize": "90%"
                     }
                 }
             },
@@ -230,7 +232,7 @@ PlayMarioJas.PlayMarioJas.settings.touch = {
                 "vertical": "bottom",
                 "horizontal": "center",
                 "offset": {
-                    "top": "-1.12cm"
+                    "top": "-1.3cm"
                 }
             },
             "pipes": {

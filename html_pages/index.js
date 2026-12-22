@@ -5,10 +5,100 @@ document.onreadystatechange = function (event) {
         return;
     }
 
-    var UserWrapper = new UserWrappr.UserWrappr(PlayMarioJas.PlayMarioJas.prototype.proliferate(
+    // Resizes on-screen touch controls via real layout dimensions so TouchPassr hitboxes and joystick angles stay exact.
+    var currentTouchSize = "100%";
+    var UserWrapper = null;
+
+    function applyTouchControlsSize(label) {
+        var percent = parseFloat(String(label).replace("%", ""));
+        if (!isFinite(percent) || percent <= 0) {
+            percent = 100;
+        }
+        currentTouchSize = Math.round(percent) + "%";
+        var s = percent / 100;
+
+        if (!UserWrapper || !UserWrapper.GameStarter || !UserWrapper.GameStarter.TouchPasser) {
+            return;
+        }
+        var controls = UserWrapper.GameStarter.TouchPasser.getControls();
+        if (!controls) {
+            return;
+        }
+
+        // Left joystick (keep 1.2cm inward offset so Android left-edge back swipe isn't triggered)
+        if (controls.Joystick) {
+            var joySize = 4.3 * s;
+            var joyEl = controls.Joystick.getElementInner();
+            joyEl.style.width = joySize.toFixed(3) + "cm";
+            joyEl.style.height = joySize.toFixed(3) + "cm";
+            joyEl.style.marginLeft = "1.2cm";
+            joyEl.style.marginTop = (-(0.3 + joySize)).toFixed(3) + "cm";
+
+            var dragPos = (0.22 * joySize).toFixed(3) + "cm";
+            var dragLine = joyEl.querySelector(".control-joystick-drag-line");
+            if (dragLine) {
+                dragLine.style.top = dragPos;
+                dragLine.style.left = dragPos;
+                dragLine.style.width = (0.14 * joySize).toFixed(3) + "cm";
+            }
+            var ticks = joyEl.querySelectorAll(".control-joystick-tick");
+            for (var t = 0; t < ticks.length; t += 1) {
+                ticks[t].style.width = (0.34 * s).toFixed(3) + "cm";
+            }
+        }
+
+        // A & B buttons (keep consistent clearance from right/bottom edges)
+        var btnSize = 1.75 * s;
+        var btnPad = 0.48 * s;
+        var edgeRight = 0.55;
+        var edgeBottom = 0.35;
+        var fontSize = Math.round(100 * s) + "%";
+
+        if (controls.A) {
+            var aEl = controls.A.getElementInner();
+            aEl.style.width = btnSize.toFixed(3) + "cm";
+            aEl.style.height = btnSize.toFixed(3) + "cm";
+            aEl.style.padding = btnPad.toFixed(3) + "cm";
+            aEl.style.fontSize = fontSize;
+            aEl.style.marginLeft = (-(edgeRight + btnSize)).toFixed(3) + "cm";
+            aEl.style.marginTop = (-(edgeBottom + btnSize + btnSize * 0.9)).toFixed(3) + "cm";
+        }
+        if (controls.B) {
+            var bEl = controls.B.getElementInner();
+            bEl.style.width = btnSize.toFixed(3) + "cm";
+            bEl.style.height = btnSize.toFixed(3) + "cm";
+            bEl.style.padding = btnPad.toFixed(3) + "cm";
+            bEl.style.fontSize = fontSize;
+            bEl.style.marginLeft = (-(edgeRight + btnSize + btnSize * 0.95)).toFixed(3) + "cm";
+            bEl.style.marginTop = (-(edgeBottom + btnSize)).toFixed(3) + "cm";
+        }
+
+        // Start button
+        if (controls.Start) {
+            var sEl = controls.Start.getElementInner();
+            var sWidth = 8.5 * s;
+            sEl.style.width = sWidth.toFixed(2) + "em";
+            sEl.style.left = (-(sWidth / 2)).toFixed(2) + "em";
+            sEl.style.padding = (0.28 * s).toFixed(3) + "cm";
+            sEl.style.fontSize = Math.round(90 * s) + "%";
+            sEl.style.marginTop = (-(1.3 * s)).toFixed(3) + "cm";
+        }
+    }
+
+    window.getTouchControlsSize = function () {
+        return currentTouchSize;
+    };
+    window.setTouchControlsSize = applyTouchControlsSize;
+
+    UserWrapper = new UserWrappr.UserWrappr(PlayMarioJas.PlayMarioJas.prototype.proliferate(
         {
             "GameStartrConstructor": PlayMarioJas.PlayMarioJas
         }, PlayMarioJas.PlayMarioJas.settings.ui, true));
+
+    // Apply current (or restored localStorage) touch control size after DOM creation
+    setTimeout(function () {
+        applyTouchControlsSize(currentTouchSize);
+    }, 0);
 
     console.log("PlayMario took " + (Date.now() - time) + " milliseconds to start.");
     UserWrapper.GameStarter.UsageHelper.displayHelpMenu();
@@ -188,6 +278,76 @@ document.onreadystatechange = function (event) {
         }, 0);
     }
 
+    // Make bottom bar tabs (Options, Controls, Mods!, Maps) tap-to-toggle on touchscreens and small viewports.
+    // Uses data-open instead of adding a class so UserWrappr's exact `className === "control"` check keeps working.
+    // Uses event delegation so it continues working even if View Mode rebuilds #controls.
+    (function enableTouchControlsBar() {
+        var controlsEl = document.getElementById("controls");
+        if (!controlsEl) {
+            return;
+        }
+
+        function closeAllControls(except) {
+            var controls = controlsEl.querySelectorAll(".control");
+            for (var i = 0; i < controls.length; i += 1) {
+                var c = controls[i];
+                if (c !== except) {
+                    c.removeAttribute("data-open");
+                    c.setAttribute("active", "off");
+                }
+            }
+        }
+
+        // Prevent UserWrappr's mouseout handler from disabling clicks inside a tap-opened drawer
+        controlsEl.addEventListener("mouseout", function (ev) {
+            var ctrl = ev.target && ev.target.closest ? ev.target.closest(".control") : null;
+            if (ctrl && ctrl.getAttribute("data-open") === "true") {
+                setTimeout(function () {
+                    if (ctrl.getAttribute("data-open") === "true") {
+                        ctrl.setAttribute("active", "on");
+                    }
+                }, 0);
+            }
+        });
+
+        controlsEl.addEventListener("click", function (ev) {
+            var target = ev.target;
+            if (!target || !target.closest) {
+                return;
+            }
+            var ctrl = target.closest(".control");
+            if (!ctrl) {
+                return;
+            }
+
+            if (target.closest("h4")) {
+                ev.stopPropagation();
+                var isOpen = ctrl.getAttribute("data-open") === "true";
+                closeAllControls(null);
+                if (!isOpen) {
+                    ctrl.setAttribute("data-open", "true");
+                    ctrl.setAttribute("active", "on");
+                }
+                return;
+            }
+
+            if (target.closest(".control-inner")) {
+                ev.stopPropagation();
+                if (ctrl.getAttribute("data-open") === "true" && target.closest(".maps-grid-option-range")) {
+                    setTimeout(function () {
+                        closeAllControls(null);
+                    }, 0);
+                }
+            }
+        });
+
+        document.addEventListener("click", function (ev) {
+            if (!controlsEl.contains(ev.target)) {
+                closeAllControls(null);
+            }
+        });
+    })();
+
     // Only poll the Xbox/gamepad controller while paused so Start can unpause
     var pausedRafId = null;
     function pollGamepadWhilePaused() {
@@ -212,7 +372,7 @@ document.onreadystatechange = function (event) {
     };
 
     // Release tracker & in-app updater (Electron + Android)
-    var APP_VERSION = "1.0.3";
+    var APP_VERSION = "1.0.4";
     var REPO_API_URL = "https://api.github.com/repos/jiteshk50/super_mario/releases/latest";
 
     function compareSemver(a, b) {

@@ -1,6 +1,6 @@
 {
   "name": "supermario-desktop",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "PlayMario Super Mario Bros Electron Desktop App",
   "author": "jiteshk50 <jiteshk50@users.noreply.github.com>",
   "main": "main.js",

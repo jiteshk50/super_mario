@@ -117,15 +117,28 @@ section#game {
 /* Control section */
 
 #controls {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    height: 36px;
+    padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+    box-sizing: border-box;
+    background: black;
     text-align: center;
 }
 
     #controls .control {
         position: relative;
-        display: inline-block;
+        flex: 1 1 0;
+        min-width: 0;
+        width: auto;
         margin-top: 0;
         height: 35px;
-        width: 256px;
         border: 3px solid black;
         border-radius: 7px;
         box-shadow: 0 3px 7px black inset;
@@ -142,16 +155,16 @@ section#game {
     }
 
     #controls.length-4 .control {
-        min-width: 25%;
+        flex: 1 1 25%;
     }
 
     #controls.length-5 .control {
-        min-width: 20%;
+        flex: 1 1 20%;
     }
 
-    #controls .control:hover {
-        margin-top: -322px;
-        height: 350px; /* 322px + 28px */
+    #controls .control:hover,
+    #controls .control[data-open="true"] {
+        height: min(350px, calc(100vh - 8px));
         border-color: #99ffcc;
         background: #009966;
         z-index: 70;
@@ -160,33 +173,97 @@ section#game {
     #controls .control h4 {
         position: absolute;
         right: 0;
-        bottom: 7px;
+        bottom: 0;
         left: 0;
+        height: 29px;
+        line-height: 29px;
         margin: 0;
+        font-size: clamp(9px, 1.8vw, 13px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
     }
 
     #controls .control-inner {
         margin-top: 28px;
         padding: 7px 3px;
         opacity: 0;
+        pointer-events: none;
         -moz-transition: 35ms opacity;
         -o-transition: 35ms opacity;
         -webkit-transition: 35ms opacity;
         transition: 35ms opacity;
     }
 
-    #controls .control:hover .control-inner {
+    #controls .control:hover .control-inner,
+    #controls .control[data-open="true"] .control-inner {
         display: block;
         margin-top: 0;
         opacity: 1;
+        pointer-events: auto;
     }
 
     #controls .select-options {
         position: relative;
-        max-height: 308px; /* 322 - 14*/
+        max-height: min(308px, calc(100vh - 50px)); /* 322 - 14*/
         overflow-x: hidden;
         overflow-y: auto;
     }
+
+/* On phones / touchscreens, keep tabs compact and open the active drawer centered with room for the Maps grid */
+@media (max-width: 1024px), (hover: none) {
+    #controls .control:hover {
+        height: 35px;
+        border-color: black;
+        background: black;
+        z-index: auto;
+    }
+
+    #controls .control:hover .control-inner {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    #controls .control[data-open="true"] {
+        height: 35px;
+        border-color: #99ffcc;
+        background: #009966;
+        overflow: visible;
+        z-index: 80;
+    }
+
+    #controls .control[data-open="true"] .control-inner {
+        position: fixed;
+        left: 50%;
+        bottom: 38px;
+        transform: translateX(-50%);
+        width: min(360px, calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+        max-height: calc(100vh - 48px);
+        box-sizing: border-box;
+        margin-top: 0;
+        padding: 8px 6px;
+        background: #009966;
+        border: 3px solid #99ffcc;
+        border-radius: 7px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+        opacity: 1;
+        pointer-events: auto;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        z-index: 80;
+    }
+
+    #controls .control[data-open="true"] .select-options {
+        max-height: calc(100vh - 70px);
+    }
+
+    #controls .maps-grid-option {
+        padding: 6px 4px;
+    }
+}
 
     #controls .select-option-title {
         padding: 7px;
