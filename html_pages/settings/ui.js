@@ -161,6 +161,14 @@ var PlayMarioJas;
                                 window.checkMarioUpdates(true);
                             }
                         }
+                    },
+                    {
+                        "title": "New Game",
+                        "action": function () {
+                            if (window.resetMarioProgress) {
+                                window.resetMarioProgress();
+                            }
+                        }
                     }
                 ]
             }, {

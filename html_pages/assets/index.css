@@ -482,6 +482,72 @@ section.section-text {
     border-color: #666666;
 }
 
+/* Continue / New Game Modal */
+#continue-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9800;
+    background: rgba(0, 0, 0, 0.78);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#continue-modal .continue-box {
+    background: #111111;
+    border: 3px solid #ffcc33;
+    border-radius: 10px;
+    padding: 22px 26px;
+    max-width: 90vw;
+    width: 420px;
+    text-align: center;
+    color: #ffffff;
+    font-family: 'Press Start', monospace;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.85);
+}
+
+#continue-modal .continue-title {
+    font-size: 14px;
+    color: #ffcc33;
+    margin-bottom: 14px;
+    line-height: 1.5;
+}
+
+#continue-modal .continue-stats {
+    font-size: 10px;
+    color: #dddddd;
+    line-height: 1.8;
+    margin-bottom: 18px;
+}
+
+#continue-modal .continue-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#continue-modal button {
+    font-family: 'Press Start', monospace;
+    font-size: 11px;
+    padding: 11px 14px;
+    cursor: pointer;
+    border: 2px outset #ffcc33;
+    border-radius: 6px;
+    background: #ffcc33;
+    color: #000000;
+}
+
+#continue-modal button.secondary {
+    background: #222222;
+    color: #ffffff;
+    border-color: #777777;
+}
+
+#continue-modal button:focus {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
 /* Intro Splash Screen */
 #intro-splash {
     position: fixed;

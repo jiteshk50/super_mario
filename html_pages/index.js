@@ -245,6 +245,9 @@ document.onreadystatechange = function (event) {
                 if (splash.parentNode) {
                     splash.parentNode.removeChild(splash);
                 }
+                if (window.maybeShowContinuePrompt && window.maybeShowContinuePrompt()) {
+                    return;
+                }
                 if (gs && gs.GamesRunner && gs.GamesRunner.getPaused()) {
                     gs.GamesRunner.play();
                 }
@@ -255,6 +258,185 @@ document.onreadystatechange = function (event) {
         }
 
         setTimeout(finishSplash, 5000);
+    })();
+
+    // Save & Resume Progress (localStorage)
+    (function setupSaveProgress() {
+        var SAVE_KEY = "supermario_saved_progress";
+        var gs = UserWrapper.GameStarter;
+        var promptActive = false;
+
+        function readSavedProgress() {
+            try {
+                var raw = localStorage.getItem(SAVE_KEY);
+                if (!raw) return null;
+                var data = JSON.parse(raw);
+                if (!data || !data.world || data.world === "Random") return null;
+                var hasMeaningfulProgress =
+                    data.world !== "1-1" ||
+                    (data.score && data.score > 0) ||
+                    (data.coins && data.coins > 0) ||
+                    (data.power && data.power > 1) ||
+                    (typeof data.lives === "number" && data.lives !== 3);
+                return hasMeaningfulProgress ? data : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function writeSavedProgress() {
+            if (promptActive || !gs || !gs.ItemsHolder || !gs.AreaSpawner) {
+                return;
+            }
+            try {
+                var world = gs.AreaSpawner.getMapName();
+                if (!world || world === "Random") {
+                    return;
+                }
+                var lives = Number(gs.ItemsHolder.getItem("lives"));
+                if (!isFinite(lives) || lives <= 0) {
+                    return;
+                }
+                var payload = {
+                    world: String(world),
+                    lives: lives,
+                    score: Number(gs.ItemsHolder.getItem("score")) || 0,
+                    coins: Number(gs.ItemsHolder.getItem("coins")) || 0,
+                    power: Number(gs.ItemsHolder.getItem("power")) || 1,
+                    updatedAt: Date.now()
+                };
+                localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+            } catch (e) {}
+        }
+
+        function clearSavedProgress() {
+            try {
+                localStorage.removeItem(SAVE_KEY);
+            } catch (e) {}
+        }
+
+        // Hook map transitions, game over, and periodic auto-save
+        if (gs && typeof gs.setMap === "function") {
+            var origSetMap = gs.setMap;
+            gs.setMap = function () {
+                var res = origSetMap.apply(this, arguments);
+                if (!promptActive) {
+                    setTimeout(writeSavedProgress, 50);
+                }
+                return res;
+            };
+        }
+        if (gs && typeof gs.gameOver === "function") {
+            var origGameOver = gs.gameOver;
+            gs.gameOver = function () {
+                clearSavedProgress();
+                return origGameOver.apply(this, arguments);
+            };
+        }
+
+        setInterval(function () {
+            if (gs && gs.GamesRunner && !gs.GamesRunner.getPaused()) {
+                writeSavedProgress();
+            }
+        }, 2000);
+
+        window.addEventListener("beforeunload", writeSavedProgress);
+        document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "hidden") {
+                writeSavedProgress();
+            }
+        });
+
+        window.resetMarioProgress = function () {
+            clearSavedProgress();
+            if (gs) {
+                gs.ItemsHolder.setItem("power", 1);
+                gs.ItemsHolder.setItem("score", 0);
+                gs.ItemsHolder.setItem("coins", 0);
+                gs.gameStart();
+                if (gs.GamesRunner && gs.GamesRunner.getPaused()) {
+                    gs.GamesRunner.play();
+                }
+            }
+        };
+
+        window.maybeShowContinuePrompt = function () {
+            var saved = readSavedProgress();
+            if (!saved) {
+                return false;
+            }
+            promptActive = true;
+
+            var modal = document.createElement("div");
+            modal.id = "continue-modal";
+            modal.innerHTML =
+                '<div class="continue-box">' +
+                    '<div class="continue-title">SAVED GAME FOUND</div>' +
+                    '<div class="continue-stats">' +
+                        'WORLD ' + saved.world + ' &bull; LIVES ' + saved.lives + '<br>' +
+                        'SCORE ' + saved.score + ' &bull; COINS ' + saved.coins +
+                    '</div>' +
+                    '<div class="continue-buttons">' +
+                        '<button id="btn-continue-game" type="button">CONTINUE (WORLD ' + saved.world + ')</button>' +
+                        '<button id="btn-new-game" type="button" class="secondary">NEW GAME</button>' +
+                    '</div>' +
+                '</div>';
+            document.body.appendChild(modal);
+
+            var btnContinue = document.getElementById("btn-continue-game");
+            var btnNew = document.getElementById("btn-new-game");
+            btnContinue.focus();
+
+            function closeModalAndStart() {
+                promptActive = false;
+                if (modal.parentNode) {
+                    modal.parentNode.removeChild(modal);
+                }
+                window.removeEventListener("keydown", onKey);
+                if (gs && gs.GamesRunner && gs.GamesRunner.getPaused()) {
+                    gs.GamesRunner.play();
+                }
+                if (gs && gs.AudioPlayer && (!gs.AudioPlayer.getTheme() || gs.AudioPlayer.getTheme().paused)) {
+                    gs.AudioPlayer.playTheme();
+                }
+            }
+
+            btnContinue.onclick = function () {
+                if (gs) {
+                    gs.ItemsHolder.setItem("power", saved.power || 1);
+                    gs.setMap(saved.world);
+                    gs.ItemsHolder.setItem("lives", saved.lives || 3);
+                    gs.ItemsHolder.setItem("score", saved.score || 0);
+                    gs.ItemsHolder.setItem("coins", saved.coins || 0);
+                }
+                closeModalAndStart();
+            };
+
+            btnNew.onclick = function () {
+                clearSavedProgress();
+                closeModalAndStart();
+            };
+
+            function onKey(e) {
+                if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "s" || e.key === "w") {
+                    e.preventDefault();
+                    if (document.activeElement === btnContinue) {
+                        btnNew.focus();
+                    } else {
+                        btnContinue.focus();
+                    }
+                } else if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    if (document.activeElement === btnNew) {
+                        btnNew.click();
+                    } else {
+                        btnContinue.click();
+                    }
+                }
+            }
+            window.addEventListener("keydown", onKey);
+            return true;
+        };
     })();
 
     function fitGameToViewport() {
@@ -372,7 +554,7 @@ document.onreadystatechange = function (event) {
     };
 
     // Release tracker & in-app updater (Electron + Android)
-    var APP_VERSION = "1.0.6";
+    var APP_VERSION = "1.0.7";
     var REPO_API_URL = "https://api.github.com/repos/jiteshk50/super_mario/releases/latest";
 
     function compareSemver(a, b) {
