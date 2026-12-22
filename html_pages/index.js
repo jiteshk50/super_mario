@@ -372,7 +372,7 @@ document.onreadystatechange = function (event) {
     };
 
     // Release tracker & in-app updater (Electron + Android)
-    var APP_VERSION = "1.0.4";
+    var APP_VERSION = "1.0.5";
     var REPO_API_URL = "https://api.github.com/repos/jiteshk50/super_mario/releases/latest";
 
     function compareSemver(a, b) {

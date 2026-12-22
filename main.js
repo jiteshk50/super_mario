@@ -2,9 +2,15 @@ const { app, BrowserWindow, ipcMain, net, shell } = require("electron");
 const fs = require("fs");
 const path = require("path");
 
-// Keep frame pacing and GPU rasterization smooth
+// Keep frame pacing smooth across platforms
 app.commandLine.appendSwitch("disable-renderer-backgrounding");
-app.commandLine.appendSwitch("enable-gpu-rasterization");
+if (process.platform === "linux") {
+  // PlayMario's 2D canvas hits a slow GPU/XWayland path on Linux hybrid GPUs (~41fps);
+  // software 2D canvas keeps it locked at 60fps while preserving GPU compositing.
+  app.commandLine.appendSwitch("disable-accelerated-2d-canvas");
+} else {
+  app.commandLine.appendSwitch("enable-gpu-rasterization");
+}
 
 const GITHUB_REPO = "jiteshk50/super_mario";
 
