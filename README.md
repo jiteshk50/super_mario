@@ -9,10 +9,10 @@ An offline, full-screen **Super Mario Bros** app built from the HTML5 remake (`h
 Public installers for **Windows 11**, **macOS**, **Ubuntu**, and **Android (phones & tablets)** are automatically built via GitHub Actions and published on the Releases page (no GitHub sign-in required):
 
 - **[Download Latest Release](https://github.com/jiteshk50/super_mario/releases)**
-  - **Windows 11**: `Super Mario Bros Setup 1.0.5.exe`
-  - **macOS (Universal)**: `Super Mario Bros-1.0.5-universal.dmg`
-  - **Ubuntu**: `supermario-desktop_1.0.5_amd64.deb` or `Super Mario Bros-1.0.5.AppImage`
-  - **Android (Phones & Tablets)**: `Super-Mario-Bros-1.0.5.apk`
+  - **Windows 11**: `Super Mario Bros Setup 1.0.6.exe`
+  - **macOS (Universal)**: `Super Mario Bros-1.0.6-universal.dmg`
+  - **Ubuntu**: `supermario-desktop_1.0.6_amd64.deb` or `Super Mario Bros-1.0.6.AppImage`
+  - **Android (Phones & Tablets)**: `Super-Mario-Bros-1.0.6.apk`
 
 Once installed, the game runs **100% offline**. When online, the app automatically checks GitHub Releases for newer versions (or you can click **Options → Check for Updates**) and lets you download and install updates right from the app.
 
@@ -21,7 +21,7 @@ Once installed, the game runs **100% offline**. When online, the app automatical
 ## Installation Instructions by OS
 
 ### Windows 11
-1. Download **`Super Mario Bros Setup 1.0.5.exe`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
+1. Download **`Super Mario Bros Setup 1.0.6.exe`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
 2. Double-click the `.exe` installer.
 3. If **Windows Defender SmartScreen** shows *"Windows protected your PC"* (because the app is unsigned):
    - Click **More info** → **Run anyway**.
@@ -31,7 +31,7 @@ Once installed, the game runs **100% offline**. When online, the app automatical
 ---
 
 ### macOS (Intel & Apple Silicon)
-1. Download **`Super Mario Bros-1.0.5-universal.dmg`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
+1. Download **`Super Mario Bros-1.0.6-universal.dmg`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
 2. Double-click the `.dmg` file to mount it, then drag **Super Mario Bros.app** into your **Applications** folder.
 3. Because the app is not notarized with an Apple Developer certificate, macOS Gatekeeper may warn on first launch. To open it:
    - **Method 1 (UI)**: Open **System Settings → Privacy & Security**, scroll down to the *"Super Mario Bros was blocked"* message, and click **Open Anyway**.
@@ -46,27 +46,27 @@ Once installed, the game runs **100% offline**. When online, the app automatical
 ### Ubuntu / Debian Linux
 
 #### Option A: `.deb` Package (Recommended)
-1. Download **`supermario-desktop_1.0.5_amd64.deb`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
+1. Download **`supermario-desktop_1.0.6_amd64.deb`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
 2. Install via terminal (handles dependencies automatically):
    ```bash
    sudo apt update
-   sudo apt install ./supermario-desktop_1.0.5_amd64.deb
+   sudo apt install ./supermario-desktop_1.0.6_amd64.deb
    ```
 3. Launch **Super Mario Bros** from your application launcher (or run `supermario-desktop`).
 
 #### Option B: `.AppImage` (Portable, No Install Required)
-1. Download **`Super Mario Bros-1.0.5.AppImage`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
+1. Download **`Super Mario Bros-1.0.6.AppImage`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
 2. Make it executable and run it:
    ```bash
-   chmod +x "Super Mario Bros-1.0.5.AppImage"
-   ./"Super Mario Bros-1.0.5.AppImage"
+   chmod +x "Super Mario Bros-1.0.6.AppImage"
+   ./"Super Mario Bros-1.0.6.AppImage"
    ```
    *(On Ubuntu 22.04/24.04+, if AppImage fails to launch due to missing FUSE2, install it with `sudo apt install libfuse2t64` or `sudo apt install libfuse2`.)*
 
 ---
 
 ### Android (Phones & Tablets)
-1. On your Android device, open the [Releases page](https://github.com/jiteshk50/super_mario/releases) and download **`Super-Mario-Bros-1.0.5.apk`**.
+1. On your Android device, open the [Releases page](https://github.com/jiteshk50/super_mario/releases) and download **`Super-Mario-Bros-1.0.6.apk`**.
 2. Tap the downloaded `.apk` file from your browser or **Files** app.
 3. If prompted *"For your security, your phone/tablet isn't allowed to install unknown apps from this source"*:
    - Tap **Settings** → enable **Allow from this source**, then go back.

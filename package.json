@@ -1,13 +1,13 @@
 {
   "name": "supermario-desktop",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "PlayMario Super Mario Bros Electron Desktop App",
   "author": "jiteshk50 <jiteshk50@users.noreply.github.com>",
   "main": "main.js",
   "scripts": {
     "start": "node -e \"const { spawn } = require('child_process'); const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE; spawn(require('electron'), ['.'], { stdio: 'inherit', env });\"",
     "electron": "electron .",
-    "dist": "electron-builder --publish never"
+    "dist": "node -e \"const { spawnSync } = require('child_process'); const args = [require.resolve('electron-builder/cli.js'), '--publish', 'never']; if (process.platform === 'linux') args.push('-c.productName=supermario-desktop'); process.exit(spawnSync(process.execPath, args, { stdio: 'inherit' }).status ?? 1);\""
   },
   "devDependencies": {
     "@capacitor/android": "^9.2.0",
@@ -59,7 +59,12 @@
     "linux": {
       "icon": "build/icon.png",
       "category": "Game",
+      "executableName": "supermario-desktop",
       "maintainer": "jiteshk50 <jiteshk50@users.noreply.github.com>",
+      "desktop": {
+        "Name": "Super Mario Bros",
+        "StartupWMClass": "supermario-desktop"
+      },
       "target": [
         {
           "target": "deb",
@@ -74,6 +79,12 @@
           ]
         }
       ]
+    },
+    "deb": {
+      "afterInstall": "build/linux/after-install.sh"
+    },
+    "appImage": {
+      "artifactName": "Super Mario Bros-${version}.${ext}"
     }
   }
 }
