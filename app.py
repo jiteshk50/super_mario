@@ -1,6 +1,7 @@
 import json
 import mimetypes
 import os
+import re
 from pathlib import Path
 
 from flask import Flask, Response, send_file, send_from_directory
@@ -41,6 +42,12 @@ WEB_COMPAT_HEAD = """<meta name="theme-color" content="#000000" />
             gap: 8px;
             opacity: 0.9;
             transition: opacity 0.15s ease;
+        }
+        @media (max-height: 480px) {
+            #web-top-actions {
+                top: 72px;
+                right: 12px;
+            }
         }
         #web-top-actions:hover {
             opacity: 1;
@@ -274,7 +281,13 @@ WEB_COMPAT_HEAD = """<meta name="theme-color" content="#000000" />
                     var reqFn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
                     if (reqFn) {
                         var rq = reqFn.call(el);
-                        if (rq && typeof rq.catch === "function") {
+                        if (rq && typeof rq.then === "function") {
+                            rq.then(function () {
+                                if (screen.orientation && screen.orientation.lock) {
+                                    screen.orientation.lock("landscape").catch(function () {});
+                                }
+                            }).catch(function () {});
+                        } else if (rq && typeof rq.catch === "function") {
                             rq.catch(function () {});
                         }
                     }
@@ -344,33 +357,33 @@ WEB_COMPAT_HEAD = """<meta name="theme-color" content="#000000" />
 })();
 </script>"""
 
-SERVICE_WORKER_JS = """const CACHE_NAME = "supermario-web-v1";
-const PRECACHE_URLS = ["/", "/manifest.webmanifest", "/pwa-icon.png", "/assets/index.css", "/index.js"];
+SERVICE_WORKER_JS = """const CACHE_NAME = "supermario-web-v4";
+const PRECACHE_URLS = ["/", "/manifest.webmanifest", "/pwa-icon.png", "/assets/atharv-morutplab.png", "/Fonts/pressstart2p-webfont.woff", ...__GAME_FILES__];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
+
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith("supermario-web-") && k !== CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
-  self.clients.claim();
+  event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") {
+  if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin || event.request.headers.has("range")) {
     return;
   }
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response && response.ok && event.request.url.startsWith(self.location.origin)) {
+        if (response && response.status === 200) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
         }
@@ -417,7 +430,12 @@ def manifest():
 
 @app.route("/sw.js")
 def service_worker():
-    response = Response(SERVICE_WORKER_JS, mimetype="application/javascript")
+    html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+    scripts = re.findall(r'<script src="([^"]+)"', html)
+    scripts.extend(re.findall(r'<link href="([^"]+)" rel="stylesheet"', html))
+    files = ["/" + src for src in scripts]
+    worker = SERVICE_WORKER_JS.replace("__GAME_FILES__", json.dumps(files))
+    response = Response(worker, mimetype="application/javascript")
     response.headers["Cache-Control"] = "no-cache"
     response.headers["Service-Worker-Allowed"] = "/"
     return response
@@ -440,6 +458,10 @@ def index():
 
 @app.route("/<path:filename>")
 def static_files(filename: str):
+    if filename.endswith((".js", ".css", ".html")):
+        response = send_from_directory(WEB_DIR, filename, max_age=0)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
     return send_from_directory(WEB_DIR, filename, max_age=3600)
 
 

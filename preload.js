@@ -3,8 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("desktopUpdater", {
   getVersion: () => ipcRenderer.invoke("updater:get-version"),
   checkForUpdates: () => ipcRenderer.invoke("updater:check"),
-  downloadAndInstall: (assetUrl, assetName) =>
-    ipcRenderer.invoke("updater:download-and-install", { assetUrl, assetName }),
+  downloadAndInstall: () => ipcRenderer.invoke("updater:download-and-install"),
   onProgress: (callback) => {
     const listener = (_event, data) => callback(data);
     ipcRenderer.on("updater:progress", listener);

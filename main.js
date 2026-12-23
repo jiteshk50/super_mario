@@ -1,4 +1,6 @@
 const { app, BrowserWindow, ipcMain, net, shell } = require("electron");
+const { createHash } = require("node:crypto");
+const { pipeline } = require("node:stream/promises");
 const fs = require("fs");
 const path = require("path");
 
@@ -77,7 +79,7 @@ function fetchJson(url) {
   });
 }
 
-function downloadFile(url, destPath, onProgress) {
+function downloadFile(url, destPath, digest, onProgress) {
   return new Promise((resolve, reject) => {
     const request = net.request({
       method: "GET",
@@ -85,34 +87,27 @@ function downloadFile(url, destPath, onProgress) {
       headers: { "User-Agent": `SuperMarioDesktop/${app.getVersion()}` },
     });
     request.on("response", (response) => {
-      if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
-        const redirectUrl = Array.isArray(response.headers.location)
-          ? response.headers.location[0]
-          : response.headers.location;
-        downloadFile(redirectUrl, destPath, onProgress).then(resolve).catch(reject);
-        return;
-      }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         reject(new Error(`Download failed with HTTP ${response.statusCode}`));
         return;
       }
       const totalBytes = parseInt(response.headers["content-length"] || "0", 10) || 0;
       let receivedBytes = 0;
-      const fileStream = fs.createWriteStream(destPath);
+      const hash = createHash("sha256");
       response.on("data", (chunk) => {
         receivedBytes += chunk.length;
-        fileStream.write(chunk);
+        hash.update(chunk);
         if (onProgress && totalBytes > 0) {
           onProgress(Math.round((receivedBytes / totalBytes) * 100));
         }
       });
-      response.on("end", () => {
-        fileStream.end(() => resolve(destPath));
-      });
-      response.on("error", (err) => {
-        fileStream.close();
-        reject(err);
-      });
+      pipeline(response, fs.createWriteStream(destPath, { flags: "wx" }))
+        .then(() => {
+          if ("sha256:" + hash.digest("hex") !== digest) {
+            throw new Error("Installer checksum mismatch.");
+          }
+          resolve(destPath);
+        }).catch(reject);
     });
     request.on("error", reject);
     request.end();
@@ -162,12 +157,19 @@ function createWindow() {
 
 ipcMain.handle("updater:get-version", () => app.getVersion());
 
+let pendingInstaller = null;
+
 ipcMain.handle("updater:check", async () => {
   const currentVersion = app.getVersion();
   const release = await fetchJson(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
   const latestVersion = String(release.tag_name || "").replace(/^v/i, "");
   const updateAvailable = compareVersions(latestVersion, currentVersion) > 0;
-  const asset = pickAssetForPlatform(release.assets);
+  const candidate = pickAssetForPlatform(release.assets);
+  const asset = updateAvailable && candidate &&
+    candidate.browser_download_url?.startsWith(`https://github.com/${GITHUB_REPO}/releases/download/`) &&
+    /^sha256:[a-f0-9]{64}$/.test(candidate.digest) &&
+    path.basename(candidate.name) === candidate.name ? candidate : null;
+  pendingInstaller = asset;
   return {
     updateAvailable,
     currentVersion,
@@ -178,12 +180,14 @@ ipcMain.handle("updater:check", async () => {
   };
 });
 
-ipcMain.handle("updater:download-and-install", async (_event, { assetUrl, assetName }) => {
-  if (!assetUrl || !assetName) {
-    throw new Error("No installer asset available for this platform.");
+ipcMain.handle("updater:download-and-install", async (event) => {
+  const asset = pendingInstaller;
+  if (!asset || event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame) {
+    throw new Error("Check for a verified update first.");
   }
-  const destPath = path.join(app.getPath("downloads"), path.basename(assetName));
-  await downloadFile(assetUrl, destPath, (percent) => {
+  const dir = await fs.promises.mkdtemp(path.join(app.getPath("temp"), "mario-update-"));
+  const destPath = path.join(dir, asset.name);
+  await downloadFile(asset.browser_download_url, destPath, asset.digest, (percent) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send("updater:progress", { percent });
     }
@@ -197,6 +201,7 @@ ipcMain.handle("updater:download-and-install", async (_event, { assetUrl, assetN
   if (openError) {
     throw new Error(openError);
   }
+  if (pendingInstaller === asset) pendingInstaller = null;
   if (process.platform === "win32") {
     setTimeout(() => app.quit(), 800);
   }

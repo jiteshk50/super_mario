@@ -94,19 +94,22 @@ a {
 
 section#game {
     height: calc(100vh - 36px);
+    height: calc(100dvh - 36px);
     overflow: hidden;
     position: relative;
 }
 
     section#game .EightBitter {
         margin: 0;
-        width: 100vw !important;
+        width: 100% !important;
         height: calc(100vh - 36px) !important;
+        height: calc(100dvh - 36px) !important;
     }
 
     section#game canvas {
         width: 100% !important;
         height: 100% !important;
+        object-fit: contain;
         display: block;
         image-rendering: pixelated;
         image-rendering: crisp-edges;
@@ -165,6 +168,7 @@ section#game {
     #controls .control:hover,
     #controls .control[data-open="true"] {
         height: min(350px, calc(100vh - 8px));
+        height: min(350px, calc(100dvh - 8px));
         border-color: #99ffcc;
         background: #009966;
         z-index: 70;
@@ -548,6 +552,68 @@ section.section-text {
     outline-offset: 2px;
 }
 
+/* Mobile Portrait Rotate Overlay */
+#rotate-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9900;
+    background: rgba(0, 0, 0, 0.95);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    color: #ffffff;
+    font-family: 'Press Start', monospace;
+}
+
+#rotate-overlay .rotate-icon {
+    font-size: 42px;
+    margin-bottom: 18px;
+    color: #ffcc33;
+    animation: rotateTilt 1.6s ease-in-out infinite;
+}
+
+#rotate-overlay .rotate-title {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #ffcc33;
+    margin-bottom: 10px;
+}
+
+#rotate-overlay .rotate-sub {
+    font-size: 9px;
+    line-height: 1.7;
+    color: #cccccc;
+    max-width: 300px;
+    margin-bottom: 18px;
+}
+
+#rotate-overlay button {
+    font-family: 'Press Start', monospace;
+    font-size: 10px;
+    padding: 10px 14px;
+    border: 2px outset #ffcc33;
+    border-radius: 6px;
+    background: #ffcc33;
+    color: #000000;
+    cursor: pointer;
+}
+
+@keyframes rotateTilt {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-90deg); }
+}
+
+@media (max-height: 480px) {
+    #top-dedication {
+        top: 52px;
+        right: 12px;
+        font-size: 7.5px;
+    }
+}
+
 /* Intro Splash Screen */
 #intro-splash {
     position: fixed;
@@ -650,5 +716,39 @@ section.section-text {
     100% {
         opacity: 1;
         transform: translateY(0) scale(1);
+    }
+}
+
+/* The HUD and touch surfaces stay in CSS pixels as the canvas scales. */
+#game {
+    touch-action: none;
+    margin-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+#game #dataDisplay {
+    width: 100% !important;
+    max-width: 100% !important;
+    font-size: clamp(8px, min(2.2vw, 4dvh), 21px) !important;
+    line-height: 1.1;
+    table-layout: fixed;
+    pointer-events: none;
+}
+@media (pointer: coarse), (max-height: 600px), (max-width: 1024px) {
+    #top-dedication { display: none; }
+    #controls .control h4 { font-size: clamp(8px, 1.5vw, 13px); }
+    html.web-game #controls {
+        padding-right: calc(144px + env(safe-area-inset-right, 0px));
+    }
+    body #web-top-actions {
+        top: auto;
+        bottom: 2px;
+        right: calc(4px + env(safe-area-inset-right, 0px));
+        height: 32px;
+        gap: 5px;
+        align-items: center;
+    }
+    body #web-top-actions #pwa-install-btn {
+        font-size: 8px;
+        padding: 6px 4px;
+        max-width: 102px;
     }
 }

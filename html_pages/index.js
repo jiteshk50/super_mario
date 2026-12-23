@@ -8,6 +8,26 @@ document.onreadystatechange = function (event) {
     // Resizes on-screen touch controls via real layout dimensions so TouchPassr hitboxes and joystick angles stay exact.
     var currentTouchSize = "100%";
     var UserWrapper = null;
+    var isMobile = /android|iphone|ipad|ipod/i.test(navigator.userAgent) ||
+        (navigator.maxTouchPoints > 1 && matchMedia("(pointer: coarse)").matches);
+    var pausedByPortrait = false;
+    if (/^https?:$/.test(location.protocol)) document.documentElement.classList.add("web-game");
+
+    function portraitBlocked() {
+        return isMobile && !window.Capacitor && window.innerHeight > window.innerWidth;
+    }
+
+    function resumeWhenReady() {
+        var gs = UserWrapper.GameStarter;
+        if (document.querySelector("#intro-splash, #continue-modal")) return;
+        if (portraitBlocked() || document.hidden) {
+            pausedByPortrait = true;
+            return;
+        }
+        pausedByPortrait = false;
+        if (gs.GamesRunner.getPaused()) gs.GamesRunner.play();
+        if (!gs.AudioPlayer.getTheme() || gs.AudioPlayer.getTheme().paused) gs.AudioPlayer.playTheme();
+    }
 
     function applyTouchControlsSize(label) {
         var percent = parseFloat(String(label).replace("%", ""));
@@ -15,7 +35,7 @@ document.onreadystatechange = function (event) {
             percent = 100;
         }
         currentTouchSize = Math.round(percent) + "%";
-        var s = percent / 100;
+        var s = percent / 100 * Math.min(1, document.getElementById("game").clientHeight / 410, window.innerWidth / 760);
 
         if (!UserWrapper || !UserWrapper.GameStarter || !UserWrapper.GameStarter.TouchPasser) {
             return;
@@ -90,6 +110,14 @@ document.onreadystatechange = function (event) {
     };
     window.setTouchControlsSize = applyTouchControlsSize;
 
+    // Choose a landscape drawing buffer even when the browser opens in portrait.
+    var width = window.innerWidth, height = window.innerHeight;
+    if (portraitBlocked()) {
+        width = window.innerHeight;
+        height = window.innerWidth;
+    }
+    PlayMarioJas.PlayMarioJas.settings.ui.sizes.Wide.width =
+        Math.max(560, Math.min(1440, Math.round(464 * width / Math.max(1, height - 36))));
     UserWrapper = new UserWrappr.UserWrappr(PlayMarioJas.PlayMarioJas.prototype.proliferate(
         {
             "GameStartrConstructor": PlayMarioJas.PlayMarioJas
@@ -248,12 +276,7 @@ document.onreadystatechange = function (event) {
                 if (window.maybeShowContinuePrompt && window.maybeShowContinuePrompt()) {
                     return;
                 }
-                if (gs && gs.GamesRunner && gs.GamesRunner.getPaused()) {
-                    gs.GamesRunner.play();
-                }
-                if (gs && gs.AudioPlayer && (!gs.AudioPlayer.getTheme() || gs.AudioPlayer.getTheme().paused)) {
-                    gs.AudioPlayer.playTheme();
-                }
+                resumeWhenReady();
             }, 600);
         }
 
@@ -263,10 +286,13 @@ document.onreadystatechange = function (event) {
     // Save & Resume Progress (localStorage)
     (function setupSaveProgress() {
         var SAVE_KEY = "supermario_saved_progress";
-        var gs = UserWrapper.GameStarter;
         var promptActive = false;
 
-        function readSavedProgress() {
+        function getGs() {
+            return UserWrapper ? UserWrapper.GameStarter : null;
+        }
+
+        function readSavedProgress(includeDefault) {
             try {
                 var raw = localStorage.getItem(SAVE_KEY);
                 if (!raw) return null;
@@ -278,14 +304,15 @@ document.onreadystatechange = function (event) {
                     (data.coins && data.coins > 0) ||
                     (data.power && data.power > 1) ||
                     (typeof data.lives === "number" && data.lives !== 3);
-                return hasMeaningfulProgress ? data : null;
+                return includeDefault || hasMeaningfulProgress ? data : null;
             } catch (e) {
                 return null;
             }
         }
 
         function writeSavedProgress() {
-            if (promptActive || !gs || !gs.ItemsHolder || !gs.AreaSpawner) {
+            var gs = getGs();
+            if (document.getElementById("intro-splash") || promptActive || !gs || !gs.ItemsHolder || !gs.AreaSpawner) {
                 return;
             }
             try {
@@ -302,9 +329,13 @@ document.onreadystatechange = function (event) {
                     lives: lives,
                     score: Number(gs.ItemsHolder.getItem("score")) || 0,
                     coins: Number(gs.ItemsHolder.getItem("coins")) || 0,
-                    power: Number(gs.ItemsHolder.getItem("power")) || 1,
-                    updatedAt: Date.now()
+                    power: Number(gs.ItemsHolder.getItem("power")) || 1
                 };
+                var previous = readSavedProgress(true);
+                if (previous && ["world", "lives", "score", "coins", "power"].every(function (key) {
+                    return previous[key] === payload[key];
+                })) return;
+                payload.updatedAt = Date.now();
                 localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
             } catch (e) {}
         }
@@ -315,26 +346,36 @@ document.onreadystatechange = function (event) {
             } catch (e) {}
         }
 
-        // Hook map transitions, game over, and periodic auto-save
-        if (gs && typeof gs.setMap === "function") {
-            var origSetMap = gs.setMap;
-            gs.setMap = function () {
-                var res = origSetMap.apply(this, arguments);
-                if (!promptActive) {
-                    setTimeout(writeSavedProgress, 50);
-                }
-                return res;
-            };
-        }
-        if (gs && typeof gs.gameOver === "function") {
-            var origGameOver = gs.gameOver;
-            gs.gameOver = function () {
-                clearSavedProgress();
-                return origGameOver.apply(this, arguments);
-            };
+        function hookGameStarterSave() {
+            var gs = getGs();
+            if (!gs || gs.__saveHooked) {
+                return;
+            }
+            gs.__saveHooked = true;
+            if (typeof gs.setMap === "function") {
+                var origSetMap = gs.setMap;
+                gs.setMap = function () {
+                    var res = origSetMap.apply(this, arguments);
+                    if (!promptActive) {
+                        setTimeout(writeSavedProgress, 50);
+                    }
+                    return res;
+                };
+            }
+            if (typeof gs.gameOver === "function") {
+                var origGameOver = gs.gameOver;
+                gs.gameOver = function () {
+                    clearSavedProgress();
+                    return origGameOver.apply(this, arguments);
+                };
+            }
         }
 
+
+        hookGameStarterSave();
+
         setInterval(function () {
+            var gs = getGs();
             if (gs && gs.GamesRunner && !gs.GamesRunner.getPaused()) {
                 writeSavedProgress();
             }
@@ -349,6 +390,7 @@ document.onreadystatechange = function (event) {
 
         window.resetMarioProgress = function () {
             clearSavedProgress();
+            var gs = getGs();
             if (gs) {
                 gs.ItemsHolder.setItem("power", 1);
                 gs.ItemsHolder.setItem("score", 0);
@@ -393,15 +435,11 @@ document.onreadystatechange = function (event) {
                     modal.parentNode.removeChild(modal);
                 }
                 window.removeEventListener("keydown", onKey);
-                if (gs && gs.GamesRunner && gs.GamesRunner.getPaused()) {
-                    gs.GamesRunner.play();
-                }
-                if (gs && gs.AudioPlayer && (!gs.AudioPlayer.getTheme() || gs.AudioPlayer.getTheme().paused)) {
-                    gs.AudioPlayer.playTheme();
-                }
+                resumeWhenReady();
             }
 
             btnContinue.onclick = function () {
+                var gs = getGs();
                 if (gs) {
                     gs.ItemsHolder.setItem("power", saved.power || 1);
                     gs.setMap(saved.world);
@@ -439,22 +477,94 @@ document.onreadystatechange = function (event) {
         };
     })();
 
-    function fitGameToViewport() {
-        var gs = UserWrapper.GameStarter;
-        if (!gs || !gs.ItemsHolder) {
-            return;
-        }
-        var hud = gs.ItemsHolder.getContainer();
-        if (hud) {
-            hud.style.width = "100%";
-        }
-    }
+    // Resizing must never call setCurrentSize: that starts a new game.
+    (function setupResponsiveCanvasAndLandscape() {
+        var overlay = null;
+        var resizeTimer = null;
 
-    fitGameToViewport();
-    window.addEventListener("resize", fitGameToViewport);
+        function lockLandscapeFullscreen() {
+            var el = document.documentElement;
+            var req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+            if (req) {
+                var p = req.call(el);
+                if (p && typeof p.then === "function") {
+                    p.then(function () {
+                        if (screen.orientation && screen.orientation.lock) {
+                            screen.orientation.lock("landscape").catch(function () {});
+                        }
+                    }).catch(function () {});
+                }
+            } else if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock("landscape").catch(function () {});
+            }
+        }
+
+        function fitCanvas() {
+            var game = document.getElementById("game");
+            var canvas = game.querySelector("canvas");
+            if (!canvas || !canvas.width || !canvas.height) return;
+            var scale = Math.min(game.clientWidth / canvas.width, game.clientHeight / canvas.height);
+            if (scale <= 0) return;
+            canvas.style.setProperty("width", canvas.width * scale + "px", "important");
+            canvas.style.setProperty("height", canvas.height * scale + "px", "important");
+            canvas.style.position = "absolute";
+            canvas.style.left = (game.clientWidth - canvas.width * scale) / 2 + "px";
+            canvas.style.top = (game.clientHeight - canvas.height * scale) / 2 + "px";
+        }
+
+        function checkOrientationAndSize() {
+            var gs = UserWrapper.GameStarter;
+            var isPortrait = portraitBlocked();
+            if (isPortrait) {
+                if (!overlay) {
+                    overlay = document.createElement("div");
+                    overlay.id = "rotate-overlay";
+                    overlay.innerHTML =
+                        '<div class="rotate-icon">&#8635;</div>' +
+                        '<div class="rotate-title">ROTATE TO LANDSCAPE</div>' +
+                        '<div class="rotate-sub">Turn your phone sideways to play Super Mario Bros in full screen.</div>' +
+                        '<button id="rotate-fs-btn" type="button">FULLSCREEN LANDSCAPE</button>';
+                    document.body.appendChild(overlay);
+                    var fsBtn = document.getElementById("rotate-fs-btn");
+                    if (fsBtn) {
+                        fsBtn.onclick = lockLandscapeFullscreen;
+                    }
+                }
+                if (gs && gs.GamesRunner && !gs.GamesRunner.getPaused()) {
+                    pausedByPortrait = true;
+                    gs.GamesRunner.pause();
+                }
+                return;
+            }
+
+            if (overlay && overlay.parentNode) {
+                overlay.parentNode.removeChild(overlay);
+                overlay = null;
+            }
+
+            fitCanvas();
+            applyTouchControlsSize(currentTouchSize);
+            if (pausedByPortrait) resumeWhenReady();
+        }
+
+        function scheduleCheck() {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(checkOrientationAndSize, 60);
+        }
+
+        if (window.ResizeObserver) {
+            new ResizeObserver(scheduleCheck).observe(document.getElementById("game"));
+        }
+        window.addEventListener("resize", scheduleCheck);
+        window.addEventListener("orientationchange", scheduleCheck);
+        document.addEventListener("fullscreenchange", scheduleCheck);
+        if (window.visualViewport) window.visualViewport.addEventListener("resize", scheduleCheck);
+        document.addEventListener("visibilitychange", checkOrientationAndSize);
+        checkOrientationAndSize();
+    })();
 
     // Auto-enable on-screen touch controls on mobile/tablet devices (not desktop touchscreens)
-    if (/android|iphone|ipad|ipod/i.test(navigator.userAgent) && UserWrapper.GameStarter.TouchPasser) {
+    if (isMobile && UserWrapper.GameStarter.TouchPasser) {
         setTimeout(function () {
             UserWrapper.GameStarter.TouchPasser.enable();
         }, 0);
@@ -654,7 +764,7 @@ document.onreadystatechange = function (event) {
                                     msgEl.textContent = "Downloading v" + info.latestVersion + ": " + p.percent + "%";
                                 });
                                 try {
-                                    await window.desktopUpdater.downloadAndInstall(info.assetUrl, info.assetName);
+                                    await window.desktopUpdater.downloadAndInstall();
                                     msgEl.textContent = "Installer launched!";
                                 } catch (err) {
                                     msgEl.textContent = "Update failed: " + err.message;
