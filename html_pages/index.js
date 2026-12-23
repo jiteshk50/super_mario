@@ -11,7 +11,7 @@ document.onreadystatechange = function (event) {
     var isMobile = /android|iphone|ipad|ipod/i.test(navigator.userAgent) ||
         (navigator.maxTouchPoints > 1 && matchMedia("(pointer: coarse)").matches);
     var pausedByPortrait = false;
-    if (/^https?:$/.test(location.protocol)) document.documentElement.classList.add("web-game");
+    if (document.getElementById("web-top-actions") || /^https?:$/.test(location.protocol)) document.documentElement.classList.add("web-game");
 
     function portraitBlocked() {
         return isMobile && !window.Capacitor && window.innerHeight > window.innerWidth;
@@ -29,6 +29,48 @@ document.onreadystatechange = function (event) {
         if (!gs.AudioPlayer.getTheme() || gs.AudioPlayer.getTheme().paused) gs.AudioPlayer.playTheme();
     }
 
+    window.gameHaptics = true;
+    function pulse(duration) {
+        if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+        if (window.gameHaptics && typeof navigator.vibrate === "function") {
+            try { navigator.vibrate(duration); } catch (_) { /* Browser policy may block vibration. */ }
+        }
+    }
+
+    function styleTouchControl(control, name) {
+        var el = control.getElementInner();
+        if (el.dataset.pad) return;
+        el.dataset.pad = name;
+        var stick = name === "Joystick";
+        if (stick) {
+            // Track the finger on the stick even when sprint was pressed first.
+            var coordinates = control.getEventCoordinates;
+            control.getEventCoordinates = function (event) {
+                if (event.targetTouches && event.targetTouches.length) {
+                    var finger = event.targetTouches[0];
+                    return [finger.pageX, finger.pageY];
+                }
+                return coordinates.call(this, event);
+            };
+        }
+        el.addEventListener("touchstart", function (event) {
+            if (event.cancelable) event.preventDefault();
+            if (stick) control.triggerDragger(event);
+            pulse(stick ? 8 : 14);
+        }, { passive: false });
+        el.addEventListener("touchcancel", function (event) {
+            if (stick) control.positionDraggerDisable();
+            else control.onEvent("deactivated", event);
+        });
+        el.addEventListener("pointerdown", function (event) {
+            el.setPointerCapture(event.pointerId);
+            el.classList.add("pressed");
+        });
+        el.addEventListener("lostpointercapture", function () {
+            el.classList.remove("pressed");
+        });
+    }
+
     function applyTouchControlsSize(label) {
         var percent = parseFloat(String(label).replace("%", ""));
         if (!isFinite(percent) || percent <= 0) {
@@ -44,6 +86,10 @@ document.onreadystatechange = function (event) {
         if (!controls) {
             return;
         }
+
+        ["Joystick", "A", "B"].forEach(function (name) {
+            if (controls[name]) styleTouchControl(controls[name], name);
+        });
 
         // Left joystick (keep 1.2cm inward offset so Android left-edge back swipe isn't triggered)
         if (controls.Joystick) {
@@ -69,16 +115,15 @@ document.onreadystatechange = function (event) {
 
         // A & B buttons (keep consistent clearance from right/bottom edges)
         var btnSize = 1.75 * s;
-        var btnPad = 0.48 * s;
+
         var edgeRight = 0.55;
         var edgeBottom = 0.35;
-        var fontSize = Math.round(100 * s) + "%";
+        var fontSize = Math.round(26 * s) + "px";
 
         if (controls.A) {
             var aEl = controls.A.getElementInner();
             aEl.style.width = btnSize.toFixed(3) + "cm";
             aEl.style.height = btnSize.toFixed(3) + "cm";
-            aEl.style.padding = btnPad.toFixed(3) + "cm";
             aEl.style.fontSize = fontSize;
             aEl.style.marginLeft = (-(edgeRight + btnSize)).toFixed(3) + "cm";
             aEl.style.marginTop = (-(edgeBottom + btnSize + btnSize * 0.9)).toFixed(3) + "cm";
@@ -87,21 +132,9 @@ document.onreadystatechange = function (event) {
             var bEl = controls.B.getElementInner();
             bEl.style.width = btnSize.toFixed(3) + "cm";
             bEl.style.height = btnSize.toFixed(3) + "cm";
-            bEl.style.padding = btnPad.toFixed(3) + "cm";
             bEl.style.fontSize = fontSize;
             bEl.style.marginLeft = (-(edgeRight + btnSize + btnSize * 0.95)).toFixed(3) + "cm";
             bEl.style.marginTop = (-(edgeBottom + btnSize)).toFixed(3) + "cm";
-        }
-
-        // Start button
-        if (controls.Start) {
-            var sEl = controls.Start.getElementInner();
-            var sWidth = 8.5 * s;
-            sEl.style.width = sWidth.toFixed(2) + "em";
-            sEl.style.left = (-(sWidth / 2)).toFixed(2) + "em";
-            sEl.style.padding = (0.28 * s).toFixed(3) + "cm";
-            sEl.style.fontSize = Math.round(90 * s) + "%";
-            sEl.style.marginTop = (-(1.3 * s)).toFixed(3) + "cm";
         }
     }
 
@@ -128,7 +161,7 @@ document.onreadystatechange = function (event) {
         applyTouchControlsSize(currentTouchSize);
     }, 0);
 
-    console.log("PlayMario took " + (Date.now() - time) + " milliseconds to start.");
+    console.log("Game took " + (Date.now() - time) + " milliseconds to start.");
     UserWrapper.GameStarter.UsageHelper.displayHelpMenu();
 
     // Upgrade GamesRunner to a VSync-aligned requestAnimationFrame loop with fixed-timestep accumulator
@@ -655,16 +688,36 @@ document.onreadystatechange = function (event) {
         pausedRafId = window.requestAnimationFrame(pollGamepadWhilePaused);
     }
 
+    var playPause = document.getElementById("play-pause");
+    function syncPlayPause() {
+        var paused = UserWrapper.GameStarter.GamesRunner.getPaused();
+        playPause.classList.toggle("paused", paused);
+        playPause.title = paused ? "Resume game" : "Pause game";
+        playPause.setAttribute("aria-label", playPause.title);
+    }
+    playPause.addEventListener("click", function () {
+        if (portraitBlocked() || document.querySelector("#intro-splash, #continue-modal")) return;
+        var game = UserWrapper.GameStarter;
+        game.keyDownPause(game);
+        if (isMobile) pulse(12);
+    });
+    syncPlayPause();
+    var origRunnerPlay = UserWrapper.GameStarter.GamesRunner.play;
+    UserWrapper.GameStarter.GamesRunner.play = function () {
+        origRunnerPlay.call(this);
+        syncPlayPause();
+    };
     var origRunnerPause = UserWrapper.GameStarter.GamesRunner.pause;
     UserWrapper.GameStarter.GamesRunner.pause = function () {
         origRunnerPause.call(this);
+        syncPlayPause();
         if (pausedRafId === null) {
             pausedRafId = window.requestAnimationFrame(pollGamepadWhilePaused);
         }
     };
 
     // Release tracker & in-app updater (Electron + Android)
-    var APP_VERSION = "1.0.7";
+    var APP_VERSION = "1.0.8";
     var REPO_API_URL = "https://api.github.com/repos/jiteshk50/super_mario/releases/latest";
 
     function compareSemver(a, b) {

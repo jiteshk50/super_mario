@@ -1,7 +1,7 @@
 {
   "name": "supermario-desktop",
-  "version": "1.0.7",
-  "description": "PlayMario Super Mario Bros Electron Desktop App",
+  "version": "1.0.8",
+  "description": "Super Mario Bros desktop app for Rhino Assam",
   "author": "jiteshk50 <jiteshk50@users.noreply.github.com>",
   "main": "main.js",
   "scripts": {

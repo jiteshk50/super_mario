@@ -14,7 +14,7 @@ app.whenReady().then(async()=>{
     const win=new BrowserWindow({show:false,width:390,height:844,useContentSize:true,webPreferences:{offscreen:true,backgroundThrottling:false,partition:'mobile-test'}});
     win.webContents.on('paint',()=>{});
     win.webContents.setUserAgent('Mozilla/5.0 (Linux; Android 13) Chrome/130 Mobile');
-    const run=code=>win.webContents.executeJavaScript(code);
+    const run=(code,gesture=false)=>win.webContents.executeJavaScript(code,gesture);
     win.webContents.on('console-message',event=>{if(event.level==="error")console.error(event.message.slice(0,180))});
     await win.loadURL(process.env.TEST_FLASK ? 'http://127.0.0.1:5000/' : 'mobiletest://game/index.html');
     await delay(5900);
@@ -37,6 +37,17 @@ app.whenReady().then(async()=>{
         assert.equal(await run('!!document.querySelector("#rotate-overlay")'),height>width);
         assert.equal(result.paused,height>width);
         if(height<width) {
+            assert.equal(result.buttons.length,3);
+            assert(await run(`(()=>{
+                const button=document.querySelector('#play-pause');
+                const rect=button.getBoundingClientRect();
+                if(rect.top<innerHeight-36 || rect.right>document.querySelector('#controls .control').getBoundingClientRect().left) return false;
+                if(document.elementFromPoint(rect.left+24,rect.top+18).closest('button')!==button) return false;
+                button.click();
+                if(!FSM.GamesRunner.getPaused() || button.title!=='Resume game') return false;
+                button.click();
+                return !FSM.GamesRunner.getPaused() && button.title==='Pause game';
+            })()`));
             assert(result.actions[1]>=height-36);
             assert.equal(result.hud[2],width);
             assert(result.buffer[0]/result.buffer[1]>1.6);
@@ -47,6 +58,29 @@ app.whenReady().then(async()=>{
             }
         }
     }
+    // Chromium touch input with a simulated vibration motor.
+    await run("window.pulses=[]; navigator.vibrate=ms=>pulses.push(ms);true");
+    const debug=win.webContents.debugger;
+    debug.attach('1.3');
+    const touch=(type,touchPoints)=>debug.sendCommand('Input.dispatchTouchEvent',{type,touchPoints});
+    const [stick,a,b]=await run(`['Joystick','A','B'].map((name,id)=>{
+        const r=FSM.TouchPasser.getControls()[name].getElementInner().getBoundingClientRect();
+        return {id,x:r.x+r.width*(id?0.5:0.82),y:r.y+r.height/2};
+    })`);
+    await run("true",true);
+    await touch('touchStart',[b]);
+    await touch('touchStart',[b,stick]);
+    await delay(100);
+    assert(await run("document.querySelectorAll('[data-pad].pressed').length===2 && FSM.TouchPasser.getControls().Joystick.currentDirection.name==='Right'"));
+    await touch('touchEnd',[]);
+    await delay(100);
+    assert.equal(await run("document.querySelectorAll('[data-pad].pressed').length"),0);
+    assert.deepEqual(await run("pulses"),[14,8]);
+    await run("window.gameHaptics=false");
+    await touch('touchStart',[a]);
+    await touch('touchEnd',[]);
+    assert.deepEqual(await run("pulses"),[14,8]);
+    debug.detach();
     app.exit(0);
 }).catch(e=>{console.error(e);app.exit(1)});
 protocol.registerSchemesAsPrivileged([{scheme:'mobiletest',privileges:{standard:true,secure:true}}]);

@@ -212,34 +212,6 @@ PlayMarioJas.PlayMarioJas.settings.touch = {
                     "onkeyup": ["sprint"]
                 }
             }
-        },
-        {
-            "name": "Start",
-            "control": "Button",
-            "label": "Start",
-            "styles": {
-                "elementInner": {
-                    "style": {
-                        "width": "8.5em",
-                        "height": "auto",
-                        "padding": ".28cm",
-                        "borderRadius": "7px",
-                        "fontSize": "90%"
-                    }
-                }
-            },
-            "position": {
-                "vertical": "bottom",
-                "horizontal": "center",
-                "offset": {
-                    "top": "-1.3cm"
-                }
-            },
-            "pipes": {
-                "activated": {
-                    "onmousedown": ["rightclick"]
-                }
-            }
         }
     ]
 };

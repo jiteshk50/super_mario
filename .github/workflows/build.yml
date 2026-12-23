@@ -7,6 +7,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      cleanup:
+        description: Delete previous releases, tags and older build artifacts
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -117,6 +122,7 @@ jobs:
           merge-multiple: true
 
       - name: Delete previous releases and old artifacts
+        if: github.event_name == 'workflow_dispatch' && inputs.cleanup
         env:
           GH_TOKEN: ${{ github.token }}
           CURRENT_TAG: ${{ steps.pkg.outputs.tag }}
@@ -136,6 +142,7 @@ jobs:
         with:
           tag_name: ${{ steps.pkg.outputs.tag }}
           name: Super Mario Bros (${{ steps.pkg.outputs.tag }})
+          target_commitish: ${{ github.sha }}
           make_latest: true
           files: |
             artifacts/*.exe

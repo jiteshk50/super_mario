@@ -20,7 +20,7 @@ mimetypes.add_type("application/vnd.ms-fontobject", ".eot")
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 # Browser-only runtime fixes injected into index.html (leaves desktop/Android files untouched):
-# 1. Force CPU-backed 2D canvases so PlayMario's getImageData/putImageData sprite blits
+# 1. Force CPU-backed 2D canvases so the game's getImageData/putImageData sprite blits
 #    avoid expensive GPU<->CPU readback stalls (especially on hybrid-GPU laptops).
 # 2. Unlock & resume background music on the first user gesture to satisfy browser
 #    autoplay policies (Chrome/Edge/Firefox/Safari block audio.play() until interaction).

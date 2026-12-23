@@ -7,7 +7,7 @@ const path = require("path");
 // Keep frame pacing smooth across platforms
 app.commandLine.appendSwitch("disable-renderer-backgrounding");
 if (process.platform === "linux") {
-  // PlayMario's 2D canvas hits a slow GPU/XWayland path on Linux hybrid GPUs (~41fps);
+  // the game's 2D canvas hits a slow GPU/XWayland path on Linux hybrid GPUs (~41fps);
   // software 2D canvas keeps it locked at 60fps while preserving GPU compositing.
   app.commandLine.appendSwitch("disable-accelerated-2d-canvas");
 } else {

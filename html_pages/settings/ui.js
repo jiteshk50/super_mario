@@ -119,6 +119,14 @@ var PlayMarioJas;
                         }
                     },
                     {
+                        "title": "Haptics",
+                        "type": "Boolean",
+                        "storeLocally": true,
+                        "source": function () { return window.gameHaptics; },
+                        "enable": function () { window.gameHaptics = true; },
+                        "disable": function () { window.gameHaptics = false; }
+                    },
+                    {
                         "title": "Touch Size",
                         "type": "Select",
                         "storeLocally": true,
@@ -151,7 +159,7 @@ var PlayMarioJas;
                     {
                         "title": "Screenshot",
                         "action": function (FSM) {
-                            FSM.takeScreenshot("PlayMario_org_" + new Date().getTime());
+                            FSM.takeScreenshot("RhinoAssam_" + new Date().getTime());
                         }
                     },
                     {
