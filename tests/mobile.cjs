@@ -3,7 +3,9 @@ const fs=require('node:fs'), path=require('node:path'), assert=require('node:ass
 const root=path.resolve(__dirname,'../html_pages');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 app.whenReady().then(async()=>{
-    const head=fs.readFileSync(path.join(root,'../app.py'),'utf8').split('WEB_COMPAT_HEAD = """')[1].split('"""')[0];
+    const android=process.env.TEST_ANDROID==='1';
+    const head=android ? '<script>window.Capacitor={getPlatform:()=>"android"}</script>' :
+        fs.readFileSync(path.join(root,'../app.py'),'utf8').split('WEB_COMPAT_HEAD = """')[1].split('"""')[0];
     require('electron').session.fromPartition('mobile-test').protocol.handle('mobiletest',req=>{
         const file=path.resolve(root,'.'+new URL(req.url).pathname);
         if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return new Response('',{status:404});
@@ -11,20 +13,27 @@ app.whenReady().then(async()=>{
         return new Response(file.endsWith('index.html')?data.toString().replace('<head>','<head>'+head):data,
             {headers:{'Content-Type':({'.js':'application/javascript','.css':'text/css','.html':'text/html'})[path.extname(file)]||'application/octet-stream'}});
     });
-    const win=new BrowserWindow({show:false,width:390,height:844,useContentSize:true,webPreferences:{offscreen:true,backgroundThrottling:false,partition:'mobile-test'}});
+    const win=new BrowserWindow({show:false,width:android?844:390,height:android?390:844,useContentSize:true,webPreferences:{offscreen:true,backgroundThrottling:false,partition:'mobile-test'}});
     win.webContents.on('paint',()=>{});
     win.webContents.setUserAgent('Mozilla/5.0 (Linux; Android 13) Chrome/130 Mobile');
     const run=(code,gesture=false)=>win.webContents.executeJavaScript(code,gesture);
     win.webContents.on('console-message',event=>{if(event.level==="error")console.error(event.message.slice(0,180))});
     await win.loadURL(process.env.TEST_FLASK ? 'http://127.0.0.1:5000/' : 'mobiletest://game/index.html');
     await delay(5900);
-    assert(await run('window.originalGame=FSM; !!document.querySelector("#rotate-overlay") && FSM.GamesRunner.getPaused()'));
+    await run('window.originalGame=FSM; true');
+    if (android) {
+        assert(await run('document.querySelector("#game canvas").getContext("2d").getContextAttributes().willReadFrequently'));
+        assert(await run('!FSM.GamesRunner.getPaused()'));
+    } else {
+        assert(await run('!!document.querySelector("#rotate-overlay") && FSM.GamesRunner.getPaused()'));
+    }
     for(const [width,height] of [[844,390],[667,320],[390,844],[900,420],[1136,512]]){
+        if(android && height>width) continue;
         win.setContentSize(width,height);
         await delay(350);
         const result=await run(`(()=>{
             const canvas=document.querySelector('#game canvas');
-            const rect=e=>{const {x,y,width,height}=e.getBoundingClientRect();return [x,y,width,height]};
+            const rect=e=>{if(!e)return null;const {x,y,width,height}=e.getBoundingClientRect();return [x,y,width,height]};
             return {same:FSM===originalGame,paused:FSM.GamesRunner.getPaused(),size:[innerWidth,innerHeight],buffer:[canvas.width,canvas.height],canvas:rect(canvas),hud:rect(document.querySelector('#dataDisplay')),actions:rect(document.querySelector('#web-top-actions')),buttons:Object.values(FSM.TouchPasser.getControls()).map(c=>rect(c.getElementInner()))}
         })()`);
         if (width===1136 && process.env.MOBILE_PREVIEW) {
@@ -48,7 +57,7 @@ app.whenReady().then(async()=>{
                 button.click();
                 return !FSM.GamesRunner.getPaused() && button.title==='Pause game';
             })()`));
-            assert(result.actions[1]>=height-36);
+            if (!android) assert(result.actions[1]>=height-36);
             assert.equal(result.hud[2],width);
             assert(result.buffer[0]/result.buffer[1]>1.6);
             assert(Math.abs(result.canvas[2]/result.canvas[3]-result.buffer[0]/result.buffer[1])<0.001);

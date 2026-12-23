@@ -21,7 +21,9 @@ PlayMarioJas.PlayMarioJas.settings.runner = {
             this.TimeHandler.handleEvents();
         },
         function () {
-            this.PixelDrawer.refillGlobalCanvas(this.AreaSpawner.getArea().background);
+            if (!this.GamesRunner.skipIntermediateDraw) {
+                this.PixelDrawer.refillGlobalCanvas(this.AreaSpawner.getArea().background);
+            }
         }
     ]
 };

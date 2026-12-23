@@ -8,6 +8,25 @@ document.onreadystatechange = function (event) {
     // Resizes on-screen touch controls via real layout dimensions so TouchPassr hitboxes and joystick angles stay exact.
     var currentTouchSize = "100%";
     var UserWrapper = null;
+    var androidApp = window.Capacitor && typeof window.Capacitor.getPlatform === "function" &&
+        window.Capacitor.getPlatform() === "android";
+    if (androidApp) {
+        // Match the Flask canvas setup before the engine creates its sprite buffers.
+        var getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, options) {
+            if (type !== "2d") return getContext.apply(this, arguments);
+            return getContext.call(this, type, Object.assign({ willReadFrequently: true }, options));
+        };
+        // Pausing or changing maps can interrupt a pending sound in WebView.
+        var playAudio = HTMLAudioElement.prototype.play;
+        HTMLAudioElement.prototype.play = function () {
+            var pending = playAudio.call(this);
+            if (pending) pending.catch(function (error) {
+                if (error.name !== "AbortError") console.warn("Audio playback failed", error);
+            });
+            return pending;
+        };
+    }
     var isMobile = /android|iphone|ipad|ipod/i.test(navigator.userAgent) ||
         (navigator.maxTouchPoints > 1 && matchMedia("(pointer: coarse)").matches);
     var pausedByPortrait = false;
@@ -164,8 +183,7 @@ document.onreadystatechange = function (event) {
     console.log("Game took " + (Date.now() - time) + " milliseconds to start.");
     UserWrapper.GameStarter.UsageHelper.displayHelpMenu();
 
-    // Upgrade GamesRunner to a VSync-aligned requestAnimationFrame loop with fixed-timestep accumulator
-    // so frame pacing is smooth on 60Hz, 120Hz, and 144Hz+ displays.
+    // Keep native Android simulation time independent of the display refresh rate.
     function enableSmoothLoop(gameStarter) {
         var runner = gameStarter.GamesRunner;
         var rafId = null;
@@ -179,8 +197,25 @@ document.onreadystatechange = function (event) {
             }
 
             var step = runner.intervalReal || (1000 / 60);
-            // Only throttle on high-refresh-rate (>60Hz) displays; never skip normal 60Hz VSync frames
-            if (step > 18 ? (now - lastTime >= step - 2.5) : (now - lastTime >= 11)) {
+            if (androidApp) {
+                accumulator += Math.max(0, Math.min(now - lastTime, step * 2));
+                lastTime = now;
+                // Recover one missed tick without drawing the intermediate frame.
+                var steps = Math.min(2, Math.floor((accumulator + 0.25) / step));
+                accumulator -= steps * step;
+                if (steps === 2) {
+                    runner.skipIntermediateDraw = true;
+                    try {
+                        runner.runAllGames();
+                    } finally {
+                        runner.skipIntermediateDraw = false;
+                    }
+                }
+                if (steps && !runner.getPaused()) {
+                    runner.runAllGames();
+                    if (runner.FPSAnalyzer) runner.FPSAnalyzer.measure();
+                }
+            } else if (step > 18 ? (now - lastTime >= step - 2.5) : (now - lastTime >= 11)) {
                 lastTime = now;
                 runner.runAllGames();
                 if (runner.FPSAnalyzer) {
@@ -717,7 +752,7 @@ document.onreadystatechange = function (event) {
     };
 
     // Release tracker & in-app updater (Electron + Android)
-    var APP_VERSION = "1.0.8";
+    var APP_VERSION = "1.0.9";
     var REPO_API_URL = "https://api.github.com/repos/jiteshk50/super_mario/releases/latest";
 
     function compareSemver(a, b) {

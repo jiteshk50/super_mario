@@ -1,6 +1,6 @@
 {
   "name": "supermario-desktop",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Super Mario Bros desktop app for Rhino Assam",
   "author": "jiteshk50 <jiteshk50@users.noreply.github.com>",
   "main": "main.js",
