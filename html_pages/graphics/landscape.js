@@ -1,14 +1,15 @@
 ﻿// Coordinates are canvas pixels. Depth is purely visual and never enters collision tests.
 function createLandscape() {
     const nativeAndroid = window.Capacitor?.getPlatform?.() === 'android';
-    const gpu = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const gpu = new THREE.WebGLRenderer({ antialias: !nativeAndroid, alpha: true });
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(0, 1, 0, -1, 1, 4000);
     camera.position.z = 1500;
     const sun = new THREE.DirectionalLight(0xffedd1, 2.25);
     sun.position.set(-4, 7, 4);
     scene.add(sun, new THREE.HemisphereLight(0xe8f7ff, 0xc1a4e7, 1.85));
-    const material = new THREE.MeshPhongMaterial({ shininess: 24, specular: 0x282833 });
+    const material = nativeAndroid ? new THREE.MeshLambertMaterial() :
+        new THREE.MeshPhongMaterial({ shininess: 24, specular: 0x282833 });
     const pose = new THREE.Object3D(), color = new THREE.Color();
     const batches = [];
     function shape(geometry) {
@@ -27,11 +28,11 @@ function createLandscape() {
             mesh.setColorAt(mesh.count++,color.set(tint));
         };
     }
-    const ball = shape(new THREE.SphereGeometry(.5,16,10));
+    const ball = shape(new THREE.SphereGeometry(.5,nativeAndroid?10:16,nativeAndroid?7:10));
     const box = shape(new THREE.BoxGeometry());
     const gem = shape(new THREE.OctahedronGeometry(.5));
     const cone = shape(new THREE.ConeGeometry(.5,1,12));
-    const tube = shape(new THREE.CylinderGeometry(.5,.5,1,20));
+    const tube = shape(new THREE.CylinderGeometry(.5,.5,1,nativeAndroid?12:20));
     let W,H,tile,time,scroll,theme;
     const day = ['#287bdc','#87e3fc','#fff1bb',0x86cedc,0x46a6ab,0x147776,0xa2e950,0x32516a];
     const night = ['#12143f','#533a98','#ff9579',0x554b9a,0x383879,0x24275e,0x80bde0,0x363158];
@@ -109,7 +110,7 @@ function createLandscape() {
         }
     }
 
-    function backdrop(ctx) {
+    function paintSky(ctx) {
         const sky = ctx.createLinearGradient(0,0,0,H);
         sky.addColorStop(0,theme[0]);
         sky.addColorStop(.56,theme[1]);
@@ -124,6 +125,11 @@ function createLandscape() {
             glow.addColorStop(1,'#ffda9200');
             ctx.fillStyle=glow;
             ctx.fillRect(0,0,W,H);
+        }
+    }
+    function backdrop(ctx) {
+        if (!nativeAndroid) paintSky(ctx);
+        if (theme===day || theme===night) {
             for (let i=0;i<7;i++) {
                 const cx=(i*397+time*5)%(W+240)-120;
                 const cy=H*(.18+.08*(i%4));
@@ -154,7 +160,7 @@ function createLandscape() {
                 }
             }
         }
-        for (let i=1;i<=45;i++) {
+        for (let i=1;i<=(nativeAndroid?12:45);i++) {
             const x=(W*(i*.618034%1)+Math.sin(time+i)*8+W)%W;
             const y=H-((i*i*77+time*9)%H);
             ball(x,y,-150,2+Math.sin(time*3+i),3,2,0xfff5bf);
@@ -517,9 +523,13 @@ function createLandscape() {
     }
 
     // Keep logical dimensions independent of the backing store used for presentation.
-    let surface,original;
+    let surface,original,skyTheme;
     function restoreSurface(){
         if(!surface) return;
+        if(nativeAndroid){
+            gpu.domElement.remove();
+            original.parent.style.isolation=original.isolation;
+        }
         surface.width=original.width;
         surface.height=original.height;
         surface.style.imageRendering=original.style;
@@ -535,6 +545,20 @@ function createLandscape() {
             original={width:surface.width,height:surface.height,style:surface.style.imageRendering,
                 smoothing:ctx.imageSmoothingEnabled};
             surface.style.imageRendering='auto';
+            if(nativeAndroid){
+                // Keep the engine canvas first for sizing and input. Let Android
+                // composite WebGL underneath it without a per-frame canvas copy.
+                original.parent=surface.parentElement;
+                original.isolation=original.parent.style.isolation;
+                original.parent.style.isolation='isolate';
+                gpu.domElement.style.cssText='position:absolute;z-index:-1;pointer-events:none;image-rendering:auto';
+                gpu.domElement.dataset.landscape='true';
+                for(const key of ['width','height','left','top']){
+                    gpu.domElement.style.setProperty(key,surface.style[key],'important');
+                }
+                original.parent.appendChild(gpu.domElement);
+                skyTheme=null;
+            }
         }
         W=original.width;
         H=original.height;
@@ -545,10 +569,10 @@ function createLandscape() {
         theme=/Underwater/.test(setting)?water:/Underworld/.test(setting)?cave:
             /Castle/.test(setting)?forge:/Night/.test(setting)?night:day;
         const display=Math.min(innerWidth/W,innerHeight/H)*devicePixelRatio;
-        const scale=quality==='Low'?1:quality==='High'
+        const scale=quality==='Low'?(nativeAndroid ? .5 : 1):quality==='High'
             ? Math.min(4,Math.max(2.5,display),Math.sqrt(8300000/(W*H)))
             // Both WebGL and the compositing canvas pay for every extra pixel.
-            : nativeAndroid ? Math.min(1.25,Math.max(1,display))
+            : nativeAndroid ? .72
             : Math.min(3,Math.max(1.5,display),Math.sqrt(3600000/(W*H)));
         const rw=Math.ceil(W*scale),rh=Math.ceil(H*scale);
         if(gpu.domElement.width!==rw || gpu.domElement.height!==rh) gpu.setSize(rw,rh,false);
@@ -557,6 +581,15 @@ function createLandscape() {
             surface.height=rh;
         }
         ctx.setTransform(rw/W,0,0,rh/H,0,0);
+        if(nativeAndroid){
+            ctx.clearRect(0,0,W,H);
+            if(skyTheme!==theme){
+                const sunGlow=theme===day || theme===night ?
+                    'radial-gradient(circle at 78% 27%,#fffad9 0 3%,#fff7ce88 3.3%,transparent 17%),' : '';
+                gpu.domElement.style.background=sunGlow+'linear-gradient('+theme[0]+','+theme[1]+' 56%,'+theme[2]+' 90%)';
+                skyTheme=theme;
+            }
+        }
         ctx.imageSmoothingEnabled=true;
         camera.right=W;
         camera.bottom=-H;
@@ -578,13 +611,13 @@ function createLandscape() {
             }
         }
         gpu.render(scene,camera);
-        ctx.drawImage(gpu.domElement,0,0,W,H);
+        if(!nativeAndroid) ctx.drawImage(gpu.domElement,0,0,W,H);
         illuminate(ctx);
         ctx.save();
         for(const p of sprites) {
             ctx.shadowColor=/^Text/.test(p.title)?'#0a163e':'transparent';
             ctx.shadowOffsetY=2;
-            ctx.shadowBlur=3;
+            ctx.shadowBlur=nativeAndroid?0:3;
             gs.PixelDrawer.drawThingOnContext(ctx,p);
         }
         ctx.restore();

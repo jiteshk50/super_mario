@@ -11,6 +11,25 @@ document.onreadystatechange = function (event) {
     var androidApp = window.Capacitor && typeof window.Capacitor.getPlatform === "function" &&
         window.Capacitor.getPlatform() === "android";
     if (androidApp) {
+        // Animated sprites replace every pixel. Reuse a CPU buffer instead of
+        // synchronously reading the previous frame back from the canvas.
+        var originalRefill = PixelDrawr.PixelDrawr.prototype.refillThingCanvasSingle;
+        var spriteBuffers = new WeakMap();
+        PixelDrawr.PixelDrawr.prototype.refillThingCanvasSingle = function (thing) {
+            var canvas = thing.canvas;
+            if (!canvas || !canvas.width || !canvas.height ||
+                thing.width < 1 || thing.height < 1 ||
+                thing.sprite.length !== canvas.width * canvas.height * 4) {
+                return originalRefill.call(this, thing);
+            }
+            var pixels = spriteBuffers.get(canvas);
+            if (!pixels || pixels.width !== canvas.width || pixels.height !== canvas.height) {
+                pixels = thing.context.createImageData(canvas.width, canvas.height);
+                spriteBuffers.set(canvas, pixels);
+            }
+            pixels.data.set(thing.sprite);
+            thing.context.putImageData(pixels, 0, 0);
+        };
         // Pausing or changing maps can interrupt a pending sound in WebView.
         var playAudio = HTMLAudioElement.prototype.play;
         HTMLAudioElement.prototype.play = function () {
@@ -183,6 +202,7 @@ document.onreadystatechange = function (event) {
         var rafId = null;
         var lastTime = 0;
         var accumulator = 0;
+        var alignClock = true;
 
         function tick(now) {
             if (runner.getPaused()) {
@@ -192,15 +212,29 @@ document.onreadystatechange = function (event) {
 
             var step = runner.intervalReal || (1000 / 60);
             if (androidApp || window.GameGraphics?.mode === "Cinematic 2.5D") {
-                accumulator += Math.max(0, Math.min(now - lastTime, step * 2));
+                // Cover Android frames down to 15 Hz without replaying long stalls.
+                var limit = androidApp ? 4 : 2;
+                var elapsed = Math.max(0, Math.min(now - lastTime, step * limit));
+                if (androidApp && alignClock) {
+                    // Anchor to vsync, not the arbitrary time play() was called.
+                    // At 120 Hz the first callback can fall exactly between ticks.
+                    // Center that half-step between thresholds to avoid 1/3-frame gaps.
+                    if (elapsed < step * .75) accumulator = step * .25 - elapsed;
+                    else if (elapsed <= step * 1.25) accumulator = step - elapsed;
+                    alignClock = false;
+                }
+                accumulator += elapsed;
                 lastTime = now;
-                // Recover one missed tick without drawing the intermediate frame.
-                var steps = Math.min(2, Math.floor((accumulator + 0.25) / step));
+                // Round to the nearest tick so small variations around a frame
+                // boundary don't alternate skipped draws and double updates.
+                var steps = Math.min(limit, Math.floor((accumulator + (androidApp ? step * .5 : .25)) / step));
                 accumulator -= steps * step;
-                if (steps === 2) {
+                if (steps > 1) {
                     runner.skipIntermediateDraw = true;
                     try {
-                        runner.runAllGames();
+                        for (var i = 1; i < steps && !runner.getPaused(); i++) {
+                            runner.runAllGames();
+                        }
                     } finally {
                         runner.skipIntermediateDraw = false;
                     }
@@ -209,6 +243,7 @@ document.onreadystatechange = function (event) {
                     runner.runAllGames();
                     if (runner.FPSAnalyzer) runner.FPSAnalyzer.measure();
                 }
+                if (window.reportTestFrame) window.reportTestFrame(now, steps > 0);
             } else if (step > 18 ? (now - lastTime >= step - 2.5) : (now - lastTime >= 11)) {
                 lastTime = now;
                 runner.runAllGames();
@@ -236,6 +271,7 @@ document.onreadystatechange = function (event) {
                 window.cancelAnimationFrame(rafId);
             }
             lastTime = performance.now();
+            alignClock = true;
             accumulator = 0;
             this.runAllGames();
             if (this.FPSAnalyzer) {
@@ -572,6 +608,12 @@ document.onreadystatechange = function (event) {
             canvas.style.position = "absolute";
             canvas.style.left = (game.clientWidth - canvas.width * scale) / 2 + "px";
             canvas.style.top = (game.clientHeight - canvas.height * scale) / 2 + "px";
+            var scene = game.querySelector('canvas[data-landscape]');
+            if (scene) {
+                for (var key of ['width','height','left','top']) {
+                    scene.style.setProperty(key, canvas.style[key], 'important');
+                }
+            }
         }
 
         function checkOrientationAndSize() {
@@ -746,7 +788,7 @@ document.onreadystatechange = function (event) {
     };
 
     // Release tracker & in-app updater (Electron + Android)
-    var APP_VERSION = "1.1.1";
+    var APP_VERSION = "1.1.2";
     var REPO_API_URL = "https://api.github.com/repos/jiteshk50/super_mario/releases/latest";
 
     function compareSemver(a, b) {

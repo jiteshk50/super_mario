@@ -91,12 +91,24 @@ app.whenReady().then(async()=>{
     assert.deepEqual(await run("pulses"),[14,8]);
     debug.detach();
     if (android) {
+        await run(fs.readFileSync(path.join(__dirname,'android-meter.js'),'utf8'));
+        await delay(1300);
+        assert(await run('document.body.innerText.includes("FPS | max")'));
         const width = await run('FSM.PixelDrawer.context.canvas.width');
         await run('window.dispatchEvent(new KeyboardEvent("keydown",{key:"F8"}))');
         await delay(400);
         assert.equal(await run('GameGraphics.mode'), 'Cinematic 2.5D');
         const rendered = await run('FSM.PixelDrawer.context.canvas.width');
-        assert(rendered >= width && rendered <= Math.ceil(width * 1.25));
+        assert.equal(rendered, Math.ceil(width * .72));
+        assert.equal(await run('document.querySelectorAll("#game canvas").length'),2);
+        if(process.env.CINEMATIC_PREVIEW)
+            fs.writeFileSync(process.env.CINEMATIC_PREVIEW,(await win.webContents.capturePage()).toPNG());
+        win.setContentSize(1000,390);
+        await delay(350);
+        const bounds=await run('Array.from(document.querySelectorAll("#game canvas"),c=>c.getBoundingClientRect().toJSON())');
+        assert.deepEqual(bounds[0],bounds[1]);
+        await run('window.dispatchEvent(new KeyboardEvent("keydown",{key:"F8"}))');
+        assert.equal(await run('document.querySelectorAll("#game canvas").length'),1);
     }
     app.exit(0);
 }).catch(e=>{console.error(e);app.exit(1)});

@@ -1,6 +1,7 @@
 package com.supermario.desktop;
 
 import android.os.Bundle;
+import android.view.WindowManager;
 import androidx.activity.EdgeToEdge;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -13,6 +14,10 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        // A 60 Hz game has uneven presentation intervals on a 90 Hz display.
+        WindowManager.LayoutParams params = getWindow().getAttributes();
+        params.preferredRefreshRate = 60f;
+        getWindow().setAttributes(params);
         hideSystemBars();
     }
 

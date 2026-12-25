@@ -7,7 +7,8 @@ const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../html_pages/index.js"), "utf8");
 const loop = source.slice(source.indexOf("function enableSmoothLoop("),
     source.indexOf("enableSmoothLoop(UserWrapper.GameStarter)"));
-for (const androidApp of [true,false]) for (const hz of [30, 60, 90, 120, 144]) {
+for (const androidApp of [true,false]) for (const hz of [15, 20, 24, 30, 60, 90, 120, 144]) {
+    if (!androidApp && hz < 30) continue;
     let callback, ticks = 0, draws = 0;
     const runner = {
         intervalReal: 1000 / 60,
@@ -24,11 +25,22 @@ for (const androidApp of [true,false]) for (const hz of [30, 60, 90, 120, 144]) 
         }
     });
     ticks = draws = 0;
-    for (let frame = 1; frame <= hz * 10; frame++) callback(frame * 1000 / hz);
+    for (let frame = 1; frame <= hz * 10; frame++) {
+        const jitter = androidApp && hz === 120 && frame > 1 ? (frame % 4 < 2 ? 1 : -1) : 0;
+        callback(frame * 1000 / hz + jitter);
+        if (androidApp && hz === 120) assert.equal(draws, Math.floor(frame / 2));
+    }
     assert.equal(ticks, 600);
     assert.equal(draws, Math.min(hz, 60) * 10);
+    if (androidApp && hz === 60) {
+        for (let frame = 1; frame <= 30; frame++) {
+            callback(10000 + frame * 1000 / 60 + (frame % 2 ? -2 : 2));
+            assert.equal(draws, 600 + frame);
+        }
+        ticks -= 30;
+    }
     callback(11000);
-    assert.equal(ticks, 602);
+    assert.equal(ticks, androidApp ? 604 : 602);
     runner.pause();
     assert.equal(callback, null);
     console.log((androidApp?'Android ':'Desktop ') + hz + " Hz passed");
