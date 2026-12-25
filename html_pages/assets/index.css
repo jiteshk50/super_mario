@@ -860,3 +860,23 @@ section.section-text {
     outline: 2px solid #89efff;
     filter: brightness(1.2);
 }
+
+#intro-splash .intro-image { max-height: min(55vh, calc(100vh - 145px)); }
+.modes { display: flex; gap: 10px; margin: 20px 0 0; }
+.modes button, #graphics-menu button, #graphics-menu select {
+    font: 700 clamp(12px, 2vw, 16px) system-ui;
+    padding: 10px 16px; border-radius: 12px; color: white;
+    border: 1px solid #53769c; background: #172b49; cursor: pointer;
+}
+.modes button[aria-pressed=true], #graphics-menu button[aria-pressed=true] {
+    color: #122441; background: #ffda72; border-color: #fff2bb;
+    box-shadow: 0 4px 22px #ffbf3144;
+}
+#graphics-menu, #graphics-warning {
+    background: #10203a; color: white; border: 1px solid #53769c;
+    border-radius: 20px; padding: 22px; text-align: center; font: 16px system-ui;
+}
+#graphics-menu::backdrop { background: #06152bc9; }
+#graphics-menu h2 { margin: 0; }
+#graphics-menu label { display: block; margin: 20px 0; }
+#graphics-warning { position: fixed; top: 10%; left: 50%; transform: translateX(-50%); z-index: 20000; }

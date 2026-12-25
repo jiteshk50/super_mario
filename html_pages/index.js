@@ -197,7 +197,7 @@ document.onreadystatechange = function (event) {
             }
 
             var step = runner.intervalReal || (1000 / 60);
-            if (androidApp) {
+            if (androidApp || window.GameGraphics?.mode === "Cinematic 2.5D") {
                 accumulator += Math.max(0, Math.min(now - lastTime, step * 2));
                 lastTime = now;
                 // Recover one missed tick without drawing the intermediate frame.
@@ -716,7 +716,7 @@ document.onreadystatechange = function (event) {
             pausedRafId = null;
             return;
         }
-        if (gs.DeviceLayer) {
+        if (gs.DeviceLayer && !document.querySelector("#graphics-menu[open]")) {
             gs.DeviceLayer.checkNavigatorGamepads();
             gs.DeviceLayer.activateAllGamepadTriggers();
         }
@@ -752,7 +752,7 @@ document.onreadystatechange = function (event) {
     };
 
     // Release tracker & in-app updater (Electron + Android)
-    var APP_VERSION = "1.0.9";
+    var APP_VERSION = "1.1.0";
     var REPO_API_URL = "https://api.github.com/repos/jiteshk50/super_mario/releases/latest";
 
     function compareSemver(a, b) {

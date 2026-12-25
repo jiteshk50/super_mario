@@ -22,7 +22,9 @@ PlayMarioJas.PlayMarioJas.settings.runner = {
         },
         function () {
             if (!this.GamesRunner.skipIntermediateDraw) {
-                this.PixelDrawer.refillGlobalCanvas(this.AreaSpawner.getArea().background);
+                if (!window.GameGraphics || !GameGraphics.draw(this)) {
+                    this.PixelDrawer.refillGlobalCanvas(this.AreaSpawner.getArea().background);
+                }
             }
         }
     ]

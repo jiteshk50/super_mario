@@ -9,10 +9,10 @@ An offline, full-screen **Super Mario Bros** app built from the HTML5 remake (`h
 Public installers for **Windows 11**, **macOS**, **Ubuntu**, and **Android (phones & tablets)** are automatically built via GitHub Actions and published on the Releases page (no GitHub sign-in required):
 
 - **[Download Latest Release](https://github.com/jiteshk50/super_mario/releases)**
-  - **Windows 11**: `Super Mario Bros Setup 1.0.9.exe`
-  - **macOS (Universal)**: `Super Mario Bros-1.0.9-universal.dmg`
-  - **Ubuntu**: `supermario-desktop_1.0.9_amd64.deb` or `Super Mario Bros-1.0.9.AppImage`
-  - **Android (Phones & Tablets)**: `Super-Mario-Bros-1.0.9.apk`
+  - **Windows 11**: `Super Mario Bros Setup 1.1.0.exe`
+  - **macOS (Universal)**: `Super Mario Bros-1.1.0-universal.dmg`
+  - **Ubuntu**: `supermario-desktop_1.1.0_amd64.deb` or `Super Mario Bros-1.1.0.AppImage`
+  - **Android (Phones & Tablets)**: `Super-Mario-Bros-1.1.0.apk`
 
 Once installed, the game runs **100% offline**. When online, the app automatically checks GitHub Releases for newer versions (or you can click **Options → Check for Updates**) and lets you download and install updates right from the app.
 
@@ -21,7 +21,7 @@ Once installed, the game runs **100% offline**. When online, the app automatical
 ## Installation Instructions by OS
 
 ### Windows 11
-1. Download **`Super Mario Bros Setup 1.0.9.exe`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
+1. Download **`Super Mario Bros Setup 1.1.0.exe`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
 2. Double-click the `.exe` installer.
 3. If **Windows Defender SmartScreen** shows *"Windows protected your PC"* (because the app is unsigned):
    - Click **More info** → **Run anyway**.
@@ -31,7 +31,7 @@ Once installed, the game runs **100% offline**. When online, the app automatical
 ---
 
 ### macOS (Intel & Apple Silicon)
-1. Download **`Super Mario Bros-1.0.9-universal.dmg`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
+1. Download **`Super Mario Bros-1.1.0-universal.dmg`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
 2. Double-click the `.dmg` file to mount it, then drag **Super Mario Bros.app** into your **Applications** folder.
 3. Because the app is not notarized with an Apple Developer certificate, macOS Gatekeeper may warn on first launch. To open it:
    - **Method 1 (UI)**: Open **System Settings → Privacy & Security**, scroll down to the *"Super Mario Bros was blocked"* message, and click **Open Anyway**.
@@ -46,27 +46,27 @@ Once installed, the game runs **100% offline**. When online, the app automatical
 ### Ubuntu / Debian Linux
 
 #### Option A: `.deb` Package (Recommended)
-1. Download **`supermario-desktop_1.0.9_amd64.deb`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
+1. Download **`supermario-desktop_1.1.0_amd64.deb`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
 2. Install via terminal (handles dependencies automatically):
    ```bash
    sudo apt update
-   sudo apt install ./supermario-desktop_1.0.9_amd64.deb
+   sudo apt install ./supermario-desktop_1.1.0_amd64.deb
    ```
 3. Launch **Super Mario Bros** from your application launcher (or run `supermario-desktop`).
 
 #### Option B: `.AppImage` (Portable, No Install Required)
-1. Download **`Super Mario Bros-1.0.9.AppImage`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
+1. Download **`Super Mario Bros-1.1.0.AppImage`** from the [Releases page](https://github.com/jiteshk50/super_mario/releases).
 2. Make it executable and run it:
    ```bash
-   chmod +x "Super Mario Bros-1.0.9.AppImage"
-   ./"Super Mario Bros-1.0.9.AppImage"
+   chmod +x "Super Mario Bros-1.1.0.AppImage"
+   ./"Super Mario Bros-1.1.0.AppImage"
    ```
    *(On Ubuntu 22.04/24.04+, if AppImage fails to launch due to missing FUSE2, install it with `sudo apt install libfuse2t64` or `sudo apt install libfuse2`.)*
 
 ---
 
 ### Android (Phones & Tablets)
-1. On your Android device, open the [Releases page](https://github.com/jiteshk50/super_mario/releases) and download **`Super-Mario-Bros-1.0.9.apk`**.
+1. On your Android device, open the [Releases page](https://github.com/jiteshk50/super_mario/releases) and download **`Super-Mario-Bros-1.1.0.apk`**.
 2. Tap the downloaded `.apk` file from your browser or **Files** app.
 3. If prompted *"For your security, your phone/tablet isn't allowed to install unknown apps from this source"*:
    - Tap **Settings** → enable **Allow from this source**, then go back.
@@ -78,9 +78,9 @@ Once installed, the game runs **100% offline**. When online, the app automatical
 ## Super Mario Desktop — Ubuntu Installation & Uninstallation Guide
 
 **Application:** Super Mario Desktop  
-**Version:** 1.0.9
+**Version:** 1.1.0
 **Platform:** Ubuntu Linux (AMD64)  
-**Installer:** `supermario-desktop_1.0.9_amd64.deb`
+**Installer:** `supermario-desktop_1.1.0_amd64.deb`
 
 All commands below are reusable and independent of your Ubuntu username. You can copy each code block directly into your terminal.
 
@@ -168,7 +168,7 @@ Remove previously downloaded AppImage versions:
 rm -f ~/Downloads/"Super Mario Bros-"*.AppImage ~/Downloads/Super.Mario.Bros-*.AppImage
 ```
 
-Do not delete the new version `1.0.9` installer if you intend to reinstall it.
+Do not delete the new version `1.1.0` installer if you intend to reinstall it.
 
 #### Step 8: Verify complete removal
 
@@ -206,7 +206,7 @@ cd ~/Downloads
 #### Step 2: Verify that the installer exists
 
 ```bash
-ls -lh supermario-desktop_1.0.9_amd64.deb
+ls -lh supermario-desktop_1.1.0_amd64.deb
 ```
 
 #### Step 3: Inspect the installation package
@@ -214,13 +214,13 @@ ls -lh supermario-desktop_1.0.9_amd64.deb
 Check the package information:
 
 ```bash
-dpkg-deb -I supermario-desktop_1.0.9_amd64.deb
+dpkg-deb -I supermario-desktop_1.1.0_amd64.deb
 ```
 
 Check the installation directory and sandbox file:
 
 ```bash
-dpkg-deb -c supermario-desktop_1.0.9_amd64.deb \
+dpkg-deb -c supermario-desktop_1.1.0_amd64.deb \
   | grep -E 'chrome-sandbox|\.desktop$'
 ```
 
@@ -229,7 +229,7 @@ Preferably, the installation directory should not contain spaces (in `1.0.7`+, i
 #### Step 4: Install the application
 
 ```bash
-sudo apt install ./supermario-desktop_1.0.9_amd64.deb
+sudo apt install ./supermario-desktop_1.1.0_amd64.deb
 ```
 
 Enter your Ubuntu password and press `Y` if prompted.
@@ -240,7 +240,7 @@ Enter your Ubuntu password and press `Y` if prompted.
 dpkg -l supermario-desktop
 ```
 
-The installed version should be `1.0.9`.
+The installed version should be `1.1.0`.
 
 #### Step 6: Verify the executable location
 
@@ -433,7 +433,7 @@ If necessary, log out of Ubuntu and log back in.
 Once the application is working properly, you may delete the downloaded installer to recover disk space.
 
 ```bash
-rm -i ~/Downloads/supermario-desktop_1.0.9_amd64.deb
+rm -i ~/Downloads/supermario-desktop_1.1.0_amd64.deb
 ```
 
 Deleting the installer does not uninstall the application.
@@ -454,10 +454,10 @@ Avoid running `sudo apt autoremove` without reviewing the packages marked for re
 
 ### Part E: Quick Reference Commands
 
-Install version `1.0.9`:
+Install version `1.1.0`:
 
 ```bash
-cd ~/Downloads && sudo apt install ./supermario-desktop_1.0.9_amd64.deb
+cd ~/Downloads && sudo apt install ./supermario-desktop_1.1.0_amd64.deb
 ```
 
 Launch application:
@@ -495,7 +495,7 @@ sudo rm -rf "/opt/Super Mario Bros" /opt/supermario-desktop /opt/supermario-sand
 - [ ] Previous version uninstalled
 - [ ] Old manual installation directories removed
 - [ ] Old application shortcuts removed
-- [ ] Version `1.0.9` installed
+- [ ] Version `1.1.0` installed
 - [ ] Installed version verified
 - [ ] Sandbox permissions verified
 - [ ] Application launches from terminal
@@ -546,3 +546,13 @@ npm run dist
 ---
 
 **[Download Installers (Windows 11, macOS, Ubuntu, Android)](https://github.com/jiteshk50/super_mario/releases)**
+
+## Graphics modes
+
+Run `npm start`. Select **Classic 8-bit** or **Cinematic 2.5D** during the opening splash using a click, touch, left/right arrow or controller D-pad. The game remembers the selection locally. During play, press **F8** to switch immediately or open **Options → Graphics** to change the mode and 3D resolution. Closing the dialog restores the previous pause state.
+
+![Cinematic gameplay](docs/graphics-preview.png)
+
+The 2.5D renderer uses simplified meshes from the supplied LOUI STL archive, with a custom red M cap, procedural movement and power-up colors. The meshes are bundled in `html_pages/graphics/loui-data.js` for offline use. Objects without a 3D model keep their existing sprites. Both modes share the same simulation and saves. If WebGL initialization or rendering fails, the game switches to Classic. Three.js 0.160.1 is bundled in `html_pages/graphics` with its MIT license.
+
+With Electron installed, run `npx electron tests/graphics.cjs` to check switching, preference persistence, pause handling, standard map entrances, two subareas and simulated WebGL failure. Set `PREVIEW=1` to also save a canvas capture in the working directory.

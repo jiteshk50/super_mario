@@ -357,7 +357,7 @@ WEB_COMPAT_HEAD = """<meta name="theme-color" content="#000000" />
 })();
 </script>"""
 
-SERVICE_WORKER_JS = """const CACHE_NAME = "supermario-web-v4";
+SERVICE_WORKER_JS = """const CACHE_NAME = "supermario-web-v5";
 const PRECACHE_URLS = ["/", "/manifest.webmanifest", "/pwa-icon.png", "/assets/atharv-morutplab.png", "/Fonts/pressstart2p-webfont.woff", ...__GAME_FILES__];
 
 self.addEventListener("install", (event) => {

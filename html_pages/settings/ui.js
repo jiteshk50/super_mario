@@ -157,6 +157,10 @@ var PlayMarioJas;
                 ],
                 "actions": [
                     {
+                        "title": "Graphics",
+                        "action": function () { GameGraphics.open(); }
+                    },
+                    {
                         "title": "Screenshot",
                         "action": function (FSM) {
                             FSM.takeScreenshot("RhinoAssam_" + new Date().getTime());

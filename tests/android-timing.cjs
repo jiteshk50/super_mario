@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../html_pages/index.js"), "utf8");
 const loop = source.slice(source.indexOf("function enableSmoothLoop("),
     source.indexOf("enableSmoothLoop(UserWrapper.GameStarter)"));
-for (const hz of [30, 60, 90, 120, 144]) {
+for (const androidApp of [true,false]) for (const hz of [30, 60, 90, 120, 144]) {
     let callback, ticks = 0, draws = 0;
     const runner = {
         intervalReal: 1000 / 60,
@@ -16,8 +16,9 @@ for (const hz of [30, 60, 90, 120, 144]) {
         runAllGames() { ticks++; if (!this.skipIntermediateDraw) draws++; }
     };
     vm.runInNewContext(loop + "enableSmoothLoop({ GamesRunner: runner });", {
-        runner, androidApp: true, performance: { now: () => 0 },
+        runner, androidApp, performance: { now: () => 0 },
         window: {
+            GameGraphics: {mode:'Cinematic 2.5D'},
             requestAnimationFrame(fn) { callback = fn; return 1; },
             cancelAnimationFrame() { callback = null; }
         }
@@ -30,5 +31,5 @@ for (const hz of [30, 60, 90, 120, 144]) {
     assert.equal(ticks, 602);
     runner.pause();
     assert.equal(callback, null);
-    console.log(hz + " Hz passed");
+    console.log((androidApp?'Android ':'Desktop ') + hz + " Hz passed");
 }
