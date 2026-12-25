@@ -22,7 +22,7 @@ app.whenReady().then(async()=>{
     await delay(5900);
     await run('window.originalGame=FSM; true');
     if (android) {
-        assert(await run('document.querySelector("#game canvas").getContext("2d").getContextAttributes().willReadFrequently'));
+        assert.equal(await run('FSM.PixelDrawer.context.getContextAttributes().willReadFrequently'), false);
         assert(await run('!FSM.GamesRunner.getPaused()'));
     } else {
         assert(await run('!!document.querySelector("#rotate-overlay") && FSM.GamesRunner.getPaused()'));
@@ -90,6 +90,14 @@ app.whenReady().then(async()=>{
     await touch('touchEnd',[]);
     assert.deepEqual(await run("pulses"),[14,8]);
     debug.detach();
+    if (android) {
+        const width = await run('FSM.PixelDrawer.context.canvas.width');
+        await run('window.dispatchEvent(new KeyboardEvent("keydown",{key:"F8"}))');
+        await delay(400);
+        assert.equal(await run('GameGraphics.mode'), 'Cinematic 2.5D');
+        const rendered = await run('FSM.PixelDrawer.context.canvas.width');
+        assert(rendered >= width && rendered <= Math.ceil(width * 1.25));
+    }
     app.exit(0);
 }).catch(e=>{console.error(e);app.exit(1)});
 protocol.registerSchemesAsPrivileged([{scheme:'mobiletest',privileges:{standard:true,secure:true}}]);

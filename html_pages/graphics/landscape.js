@@ -1,5 +1,6 @@
 ﻿// Coordinates are canvas pixels. Depth is purely visual and never enters collision tests.
 function createLandscape() {
+    const nativeAndroid = window.Capacitor?.getPlatform?.() === 'android';
     const gpu = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(0, 1, 0, -1, 1, 4000);
@@ -546,6 +547,8 @@ function createLandscape() {
         const display=Math.min(innerWidth/W,innerHeight/H)*devicePixelRatio;
         const scale=quality==='Low'?1:quality==='High'
             ? Math.min(4,Math.max(2.5,display),Math.sqrt(8300000/(W*H)))
+            // Both WebGL and the compositing canvas pay for every extra pixel.
+            : nativeAndroid ? Math.min(1.25,Math.max(1,display))
             : Math.min(3,Math.max(1.5,display),Math.sqrt(3600000/(W*H)));
         const rw=Math.ceil(W*scale),rh=Math.ceil(H*scale);
         if(gpu.domElement.width!==rw || gpu.domElement.height!==rh) gpu.setSize(rw,rh,false);

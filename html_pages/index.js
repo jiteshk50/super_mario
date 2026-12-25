@@ -11,12 +11,6 @@ document.onreadystatechange = function (event) {
     var androidApp = window.Capacitor && typeof window.Capacitor.getPlatform === "function" &&
         window.Capacitor.getPlatform() === "android";
     if (androidApp) {
-        // Match the Flask canvas setup before the engine creates its sprite buffers.
-        var getContext = HTMLCanvasElement.prototype.getContext;
-        HTMLCanvasElement.prototype.getContext = function (type, options) {
-            if (type !== "2d") return getContext.apply(this, arguments);
-            return getContext.call(this, type, Object.assign({ willReadFrequently: true }, options));
-        };
         // Pausing or changing maps can interrupt a pending sound in WebView.
         var playAudio = HTMLAudioElement.prototype.play;
         HTMLAudioElement.prototype.play = function () {
@@ -752,7 +746,7 @@ document.onreadystatechange = function (event) {
     };
 
     // Release tracker & in-app updater (Electron + Android)
-    var APP_VERSION = "1.1.0";
+    var APP_VERSION = "1.1.1";
     var REPO_API_URL = "https://api.github.com/repos/jiteshk50/super_mario/releases/latest";
 
     function compareSemver(a, b) {
